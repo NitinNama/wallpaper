@@ -39,9 +39,9 @@ pub fn get(url: &str, limit: usize) -> Result<(u32, Vec<u8>), String> {
         if r.0.is_null() {
             return Err("no connection".into());
         }
-        // Packed answers save a lot with JSON
-        let all = (WINHTTP_DECOMPRESSION_FLAG_GZIP | WINHTTP_DECOMPRESSION_FLAG_DEFLATE).to_ne_bytes();
-        _ = WinHttpSetOption(Some(r.0), WINHTTP_OPTION_DECOMPRESSION, Some(&all));
+        // Packed answers save a lot with JSON. Not "deflate": Windows gives up on such answers of the weather service.
+        let gzip = WINHTTP_DECOMPRESSION_FLAG_GZIP.to_ne_bytes();
+        _ = WinHttpSetOption(Some(r.0), WINHTTP_OPTION_DECOMPRESSION, Some(&gzip));
         WinHttpSendRequest(r.0, None, None, 0, 0, 0).map_err(e)?;
         WinHttpReceiveResponse(r.0, std::ptr::null_mut()).map_err(e)?;
         let (mut status, mut n) = (0u32, 4u32);
@@ -69,5 +69,17 @@ mod tests {
         assert!(super::get("http://example.com/", 100).is_err());
         assert!(super::get("file:///c:/x", 100).is_err());
         assert!(super::get("https://user@host/", 100).is_err());
+    }
+
+    /// Needs the internet: `cargo test weather -- --ignored`
+    #[test]
+    #[ignore]
+    fn weather() {
+        for url in ["https://geocoding-api.open-meteo.com/v1/search?name=Berlin&count=1", "https://api.open-meteo.com/v1/forecast?latitude=52.52&longitude=13.41&current=temperature_2m,weather_code,wind_speed_10m&daily=weather_code,temperature_2m_max,temperature_2m_min&forecast_days=4&timezone=auto"] {
+            let t = std::time::Instant::now();
+            let r = super::get(url, 1 << 20).map(|r| (r.0, r.1.len()));
+            println!("{r:?} {:?}", t.elapsed());
+            assert!(r.is_ok_and(|r| r.0 == 200 && r.1 > 100));
+        }
     }
 }

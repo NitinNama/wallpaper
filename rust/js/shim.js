@@ -423,7 +423,7 @@
   // Functions for the host
   return {
     pump, answered,
-    loaded(src) { scripts.push({ src }); },
+    loaded(path) { scripts.push({ src: G.location.origin + path }); },
     message(json) { web.dispatchEvent(new G.Event("message", { data: JSON.parse(json) })); },
     post(json) { G.dispatchEvent(new G.Event("message", { data: JSON.parse(json), source: null })); },
     resize(w, h, dpr) { G.innerWidth = w / dpr; G.innerHeight = h / dpr; G.devicePixelRatio = dpr; G.dispatchEvent(new G.Event("resize")); },

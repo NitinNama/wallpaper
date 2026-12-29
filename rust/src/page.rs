@@ -141,7 +141,7 @@ fn start(o: Options, engine: Engine) -> Result<(), String> {
                 Script::File(src) => {
                     let url = resolve(&src);
                     let src = url.as_deref().and_then(read_script).ok_or(format!("{src} is missing"))?;
-                    js::scope(|| invoke(2, &[js::string(&format!("https://asciilive.example{}", url.as_deref().unwrap_or("")))]));
+                    js::scope(|| invoke(2, &[js::string(url.as_deref().unwrap_or(""))]));
                     js::eval(&src, url.as_deref().unwrap_or(""))?;
                 }
                 Script::Inline(src) => drop(js::eval(&src, "index.html")?),
