@@ -2,6 +2,7 @@
 name = "asciilive"
 version = "1.8.1"
 edition = "2024"
+authors = ["Benaboud Mohammed Islam"]
 license = "CC-BY-NC-SA-4.0"
 description = "ascii//live for Windows, rebuilt in Rust without a browser engine"
 publish = false

@@ -2,6 +2,8 @@
 
 A second Windows host for AsciiLive, written in Rust. It runs the same wallpapers, the same gallery and the same settings file as the .NET app, but **without a browser engine for the wallpapers**. The files in `wallpapers/` and `ui/` are used unchanged.
 
+Created by [Benaboud Mohammed Islam](https://github.com/eng-Islam-Mohamed), with the help of Claude Code.
+
 [Numbers](#numbers) · [How it works](#how-it-works) · [Differences](#differences-from-the-net-app) · [Build](#build) · [Structure](#structure) · [Tests](#tests) · [Licences](#licences)
 
 ## Numbers
