@@ -156,16 +156,18 @@
   G.atob = (s) => { let o = "", b = 0, n = 0; for (const c of String(s)) { const v = B64.indexOf(c); if (v < 0) continue; b = (b << 6 | v) & 0xffffff; n += 6; if (n >= 8) { n -= 8; o += String.fromCharCode(b >> n & 255); } } return o; };
   G.btoa = (s) => { let o = ""; for (let i = 0; i < s.length; i += 3) { const a = s.charCodeAt(i), b = s.charCodeAt(i + 1), c = s.charCodeAt(i + 2); o += B64[a >> 2] + B64[(a & 3) << 4 | b >> 4] + (i + 1 < s.length ? B64[(b & 15) << 2 | c >> 6] : "=") + (i + 2 < s.length ? B64[c & 63] : "="); } return o; };
 
-  G.Blob = class Blob { constructor(parts, o) { this.type = (o && o.type) || ""; const p = (parts || [])[0]; this._url = p && p._url; } };
+  // Blobs only stand for a file next to the page
+  G.Blob = class Blob { constructor(parts, o) { this.type = (o && o.type) || ""; const p = (parts || [])[0]; this._url = p && p._url; } arrayBuffer() { return Promise.resolve(this); } };
   class Response {
-    constructor(url, status, body) { this.url = url; this.status = status; this.ok = status >= 200 && status < 300; this._b = body; this.headers = { get: () => null }; this.body = null; }
+    constructor(url, status, body, size) { this.url = url; this.status = status; this.ok = status >= 200 && status < 300; this._b = body; this.headers = { get: (k) => (size >= 0 && /^content-length$/i.test(k) ? String(size) : null) }; this.body = null; }
     text() { return Promise.resolve(this._b || ""); }
     json() { return this.text().then(JSON.parse); }
-    blob() { return Promise.resolve({ type: "", _url: this.url }); }
+    blob() { const b = new G.Blob(); b._url = this.url; return Promise.resolve(b); }
   }
   const requests = new Map();
   G.fetch = (u) => new Promise((ok, no) => {
     const file = local(u);
+    if (file !== null && /\.(mp4|m4v|mov|webm|mkv|ogv|gif|webp)$/i.test(file)) { const n = N.size(file); ok(new Response(String(u), n < 0 ? 404 : 200, "", n)); return; }
     if (file !== null) { const t = N.read(file); ok(new Response(String(u), t === null ? 404 : 200, t)); return; }
     const id = nextId++; requests.set(id, { ok, no, u: String(u) }); N.http(id, String(u));
   });
@@ -256,6 +258,11 @@
       if (measured.size > 3000) measured.clear(); measured.set(key, m); return m;
     }
     drawImage(i, a, b, c, d, e, f, g, h) {
+      if (i instanceof Video) { // Windows makes the picture smaller, but keeps its proportions; the outermost pixels may be half black
+        const w = i.videoWidth, q = i.videoHeight; if (!w || !c || !d || i._id < 0) return;
+        const k = Math.min(1, Math.max(Math.abs(c) / w, Math.abs(d) / q)), p = Math.ceil(w * k), r = Math.ceil(q * k), v = N.vPicture(i._id, p, r), o = k < 1 ? 0.5 : 0; if (v < 0) return;
+        use(this); N.cImage(this._id, v, o, o, p - 2 * o, r - 2 * o, a, b, c, d, this.globalCompositeOperation); this.canvas._new = true; return;
+      }
       const src = i._native ? i._native() : -1; if (src < 0) return; const w = i.naturalWidth || i.videoWidth || i.width, q = i.naturalHeight || i.videoHeight || i.height, id = this._id; use(this);
       if (e !== undefined) N.cImage(id, src, a, b, c, d, e, f, g, h, this.globalCompositeOperation);
       else N.cImage(id, src, 0, 0, w, q, a, b, c === undefined ? w : c, d === undefined ? q : d, this.globalCompositeOperation);
@@ -346,12 +353,47 @@
     decode() { return this._ok ? Promise.resolve() : Promise.reject(new Error("The source image cannot be decoded.")); }
     _native() { return this._id; }
   }
+  /** Only what video.js needs. The state is asked for as long as somebody waits for it. */
+  class Video extends Element {
+    constructor() { super("video"); this._id = -1; this._rate = 1; this._muted = true; this._vol = 1; this.preload = "auto"; this._seek = false; }
+    get src() { return this._src || ""; }
+    set src(v) {
+      if (this._id >= 0) N.vSet(this._id, 6, 0);
+      this._src = String(v); this._was = 0; const file = v ? local(v) : null; this._id = file === null ? -1 : N.vOpen(file);
+      if (v) this._watch();
+    }
+    _watch() {
+      if (this._timer) return;
+      const look = () => {
+        this._timer = 0; const s = this.readyState, was = this._was, say = (t) => this.dispatchEvent(new G.Event(t));
+        if (this._id < 0 || N.vGet(this._id, 6)) { if (this._src) say("error"); return; }
+        this._was = s; if (was < 1 && s >= 1) say("loadedmetadata"); if (was < 2 && s >= 2) say("loadeddata");
+        if (this._seek && !N.vGet(this._id, 7) && s >= 2) { this._seek = false; say("seeked"); }
+        if (this._was < 2 || this._seek) this._timer = G.setTimeout(look, 15);
+      };
+      this._timer = G.setTimeout(look, 15);
+    }
+    _get(k) { return this._id < 0 ? 0 : N.vGet(this._id, k); }
+    get readyState() { return this._get(0); } get videoWidth() { return this._get(1); } get videoHeight() { return this._get(2); }
+    get duration() { return this._get(4); } get ended() { return !!this._get(5); }
+    get currentTime() { return this._get(3); } set currentTime(v) { if (this._id >= 0) { N.vSet(this._id, 0, v); this._seek = true; this._watch(); } }
+    get playbackRate() { return this._rate; } set playbackRate(v) { if (v !== this._rate) N.vSet(this._id, 1, this._rate = v); }
+    get muted() { return this._muted; } set muted(v) { v = !!v; if (v !== this._muted) { this._muted = v; if (this._id >= 0) N.vSet(this._id, 2, v ? 1 : 0); } }
+    get volume() { return this._vol; } set volume(v) { if (v !== this._vol) { this._vol = v; if (this._id >= 0) N.vSet(this._id, 3, v); } }
+    play() { if (this._id >= 0) N.vSet(this._id, 4, 0); return Promise.resolve(); } pause() { if (this._id >= 0) N.vSet(this._id, 5, 0); }
+  }
+  /** Animated GIF and WebP. The frames stay packed until they are drawn. */
+  G.ImageDecoder = class ImageDecoder {
+    constructor(o) { const f = local(o.data._url), a = f === null ? null : N.aOpen(f); if (!a) throw new Error("The source image cannot be decoded."); this._a = a; this.completed = Promise.resolve(); this.tracks = { ready: this.completed, selectedTrack: { frameCount: a.length - 3 } }; }
+    decode(o) { const a = this._a, k = o.frameIndex; return Promise.resolve({ image: { width: a[1], height: a[2], duration: a[k + 3] * 1e6, close: noop, _native: () => N.aPicture(a[0], k) } }); }
+  };
+  G.createImageBitmap = (i) => Promise.resolve(i);
   class Script extends Element {
     constructor() { super("script"); this.src = ""; }
     _attach() { super._attach(); const f = this.src ? local(this.src) : null; G.setTimeout(() => { const ok = this.src ? f !== null && N.script(f) : (guard(() => (0, eval)(this.textContent)), true); this.dispatchEvent(new G.Event(ok ? "load" : "error")); }, 0); }
   }
   G.Image = Picture; G.HTMLCanvasElement = Canvas; G.HTMLImageElement = Picture; G.HTMLElement = Element;
-  const element = (tag) => { tag = String(tag).toLowerCase(); return tag === "canvas" ? new Canvas() : tag === "img" ? new Picture() : tag === "script" ? new Script() : new Element(tag); };
+  const element = (tag) => { tag = String(tag).toLowerCase(); return tag === "canvas" ? new Canvas() : tag === "img" ? new Picture() : tag === "video" ? new Video() : tag === "script" ? new Script() : new Element(tag); };
   const body = new Element("body"), html = new Element("html"), head = new Element("head"); body._on = head._on = html._on = true; html.children.push(head, body);
   const scripts = [];
   G.document = events({

@@ -64,6 +64,22 @@ pub fn add_picture(w: u32, h: u32, rgba: Vec<u8>) -> Option<usize> {
     })
 }
 
+/// Fills the picture `id` with new pixels, or makes a new one. Returns its number.
+pub fn set_picture(id: &mut Option<usize>, w: u32, h: u32, fill: impl FnOnce(&mut [u8])) -> Option<usize> {
+    let i = match *id {
+        Some(i) => i,
+        None => *id.insert(add_picture(1, 1, vec![0; 4])?),
+    };
+    ST.with_borrow_mut(|s| {
+        let c = s.list.get_mut(i)?.as_mut()?;
+        if (c.w, c.h) != (w, h) || c.pm.is_none() {
+            (c.w, c.h, c.pm) = (w, h, Some(Pixmap::new(w, h)?));
+        }
+        fill(c.pm.as_mut()?.data_mut());
+        Some(i)
+    })
+}
+
 /// Frees the pixels of a canvas that will not be read again.
 pub fn drop_pixels(id: usize) {
     ST.with_borrow_mut(|s| {

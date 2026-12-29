@@ -279,5 +279,17 @@ fn names() {
     assert_eq!(simple("***"), "bild");
     assert_eq!(pretty("a_b-c", "x"), "a b c");
     assert!(is_video(Path::new("x.MP4")) && !is_video(Path::new("x.jpg")));
+}
 
+/// Needs a file: `ASCIILIVE_IMPORT=<file> ASCIILIVE_TARGET=<empty folder> cargo test converts -- --ignored`
+#[cfg(test)]
+#[test]
+#[ignore]
+fn converts() {
+    let var = |n: &str| std::path::PathBuf::from(std::env::var_os(n).unwrap());
+    let (file, dir) = (var("ASCIILIVE_IMPORT"), var("ASCIILIVE_TARGET"));
+    let mut seen = Vec::new();
+    let r = convert(&file, &dir, &mut |p| seen.push(p));
+    println!("{r:?} {seen:?}");
+    assert!(r.unwrap());
 }

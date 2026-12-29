@@ -31,6 +31,7 @@ mod system;
 mod text;
 mod tray;
 mod updates;
+mod video;
 mod webgl;
 mod win;
 

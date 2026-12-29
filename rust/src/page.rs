@@ -4,7 +4,7 @@
 
 use crate::grid::{self, Sink};
 use crate::js::{self, Engine, Root, Val};
-use crate::{canvas, cells, image, net, patches, rewrite, webgl};
+use crate::{canvas, cells, image, net, patches, rewrite, video, webgl};
 use std::cell::RefCell;
 use std::path::{Component, Path, PathBuf};
 use std::sync::{Arc, Mutex};
@@ -128,7 +128,7 @@ fn start(o: Options, engine: Engine) -> Result<(), String> {
     js::scope(|| {
         let n = js::object();
         install(n);
-        for f in [canvas::install, grid::install, cells::install, webgl::install] {
+        for f in [canvas::install, grid::install, cells::install, webgl::install, video::install] {
             f(n);
         }
         let make = js::eval(SHIM, "shim.js")?;
@@ -161,6 +161,7 @@ pub fn close() {
             s.f = std::array::from_fn(|_| Root::new(js::undefined()));
         }
     });
+    video::reset();
     canvas::reset();
     cells::reset();
     grid::reset();
@@ -452,7 +453,7 @@ fn blit(id: usize) {
 }
 
 fn install(n: Val) {
-    let list: [(&str, js::Native); 13] = [
+    let list: [(&str, js::Native); 14] = [
         ("now", |_| Ok(js::number(now()))),
         ("log", |a| {
             crate::log(&a.s(0));
@@ -474,6 +475,8 @@ fn install(n: Val) {
         }),
         // read(path): text of a file next to the page or null
         ("read", |a| Ok(file(&page_path(&a.s(0))).and_then(|p| std::fs::read(p).ok()).map_or_else(js::null, |b| js::string(&String::from_utf8_lossy(&b))))),
+        // size(path): bytes of a file next to the page or -1
+        ("size", |a| Ok(js::number(own_file(&a.s(0)).and_then(|p| p.metadata().ok()).filter(|m| m.is_file()).map_or(-1.0, |m| m.len() as f64)))),
         // script(path): loads and runs a script, returns whether it was found
         ("script", |a| {
             let path = page_path(&a.s(0));
@@ -529,6 +532,11 @@ fn install(n: Val) {
     for (name, f) in list {
         js::set(n, name, js::function(name, f, 0));
     }
+}
+
+/// A file next to the page, for an address that a script gave
+pub fn own_file(address: &str) -> Option<PathBuf> {
+    file(&page_path(address))
 }
 
 /// Paths come from the address of the page (`/matrix/wallpaper.json`); only the part behind its folder counts.
