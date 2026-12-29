@@ -24,7 +24,7 @@ pub enum Event { Loaded, Failed(String), Log(i32, String), Post(String) }
 type Events = Box<dyn Fn(Event) + Send>;
 
 /// Was eine Szene zum Start braucht. `root`: Ordner mit allen Wallpapern, `window`: HWND oder nichts (Bild im Speicher).
-pub struct Options { pub root: PathBuf, pub url: String, pub size: (i32, i32), pub dpr: f32, pub window: Option<isize>, pub store: PathBuf, pub direct: bool }
+pub struct Options { pub root: PathBuf, pub url: String, pub size: (i32, i32), pub dpr: f32, pub window: Option<isize>, pub store: PathBuf, pub direct: bool, pub composed: bool }
 pub struct Scene { pub tx: Sender<Msg>, thread: Option<std::thread::JoinHandle<()>> }
 impl Scene {
     pub fn start(o: Options, events: impl Fn(Event) + Send + 'static) -> Scene {
@@ -121,28 +121,28 @@ impl Page {
 enum Arg { N(f64), S(String), B(Vec<u8>) }
 fn join(dir: &str, src: &str) -> String { let mut p: Vec<&str> = dir.split('/').filter(|s| !s.is_empty()).collect(); for s in src.split('/') { match s { ".." => { p.pop(); } "." | "" => {} s => p.push(s) } } format!("/{}", p.join("/")) }
 
-struct Engine { iso: Iso, world: Box<World>, pages: Vec<Box<Page>>, size: (i32, i32), dpr: f32, paused: bool, loaded: bool, stats: Stats }
+struct Engine { iso: Iso, world: Box<World>, pages: Vec<Box<Page>>, size: (i32, i32), dpr: f32, paused: bool, loaded: bool, stats: Stats, opened: f64 }
 
 fn run(o: Options, tx: Sender<Msg>, rx: Receiver<Msg>, events: Events) {
     let fail = |e: String, ev: &Events| ev(Event::Failed(e));
     let egl = match super::egl::egl() { Ok(e) => e, Err(e) => return fail(e, &events) };
-    let made = (|| -> Result<_, String> { let root = egl.context(None)?; let dummy = egl.offscreen(1, 1)?; let window = match o.window { Some(h) => egl.window(h as *mut c_void)?, None => egl.offscreen(o.size.0, o.size.1)? }; Ok((root, dummy, window)) })();
+    let made = (|| -> Result<_, String> { let root = egl.context(None)?; let dummy = egl.offscreen(1, 1)?; let window = match o.window { Some(h) => egl.window(h as *mut c_void, o.composed)?, None => egl.offscreen(o.size.0, o.size.1)? }; Ok((root, dummy, window)) })();
     let (root, dummy, window) = match made { Ok(m) => m, Err(e) => return fail(e, &events) };
     let store = std::fs::read_to_string(&o.store).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
     let mut world = Box::new(World { egl, root, dummy, window: Some(window), direct_ok: o.direct, current: None, canvases: HashMap::new(), gls: HashMap::new(), grads: HashMap::new(), fonts: Fonts::new(), font_list: vec![], comp: Compositor::default(), tx, events, closing: vec![], mail: vec![], opening: vec![], next: 0, t0: Instant::now(), files: o.root, store, store_file: o.store });
     world.make_current(window, root); egl.no_vsync();
     let iso = v8::Isolate::new(v8::CreateParams::default());
-    let mut e = Engine { iso, world, pages: vec![], size: o.size, dpr: o.dpr, paused: false, loaded: false, stats: Stats::default() };
+    let mut e = Engine { iso, world, pages: vec![], size: o.size, dpr: o.dpr, paused: false, loaded: false, stats: Stats::default(), opened: 0.0 };
     e.open(o.url); e.work(rx, o.window.is_none());
     e.close(); let w = e.world; w.egl.release(); w.egl.destroy_surface(window); w.egl.destroy_surface(dummy); w.egl.destroy_context(root);
 }
 
 impl Engine {
-    fn open(&mut self, url: String) { self.close(); self.loaded = false; let w: *mut World = &mut *self.world; let p = Page::new(&mut self.iso, w, 0, url, self.size, self.dpr); self.pages.push(p); if self.paused { self.each("__pause", |_| vec![Arg::N(1.0)]); } }
+    fn open(&mut self, url: String) { self.opened = self.world.now(); self.close(); self.loaded = false; let w: *mut World = &mut *self.world; let p = Page::new(&mut self.iso, w, 0, url, self.size, self.dpr); self.pages.push(p); if self.paused { self.each("__pause", |_| vec![Arg::N(1.0)]); } }
     fn close(&mut self) {
         for mut p in std::mem::take(&mut self.pages) { p.ctx = None; }
         self.world.gls.clear(); let ids: Vec<i32> = self.world.canvases.keys().copied().collect(); for i in ids { self.world.drop_canvas(i); }
-        self.world.grads.clear(); self.world.font_list.clear(); self.world.opening.clear(); self.world.closing.clear(); self.world.mail.clear(); self.iso.low_memory_notification();
+        self.world.make_current(self.world.dummy, self.world.root); let gl = &self.world.egl.gl; self.world.comp.clear(gl); unsafe { (gl.Flush)(); } self.world.grads.clear(); self.world.font_list.clear(); self.world.opening.clear(); self.world.closing.clear(); self.world.mail.clear(); self.iso.low_memory_notification();
     }
     fn each(&mut self, name: &str, arg: impl Fn(&Page) -> Vec<Arg>) { for p in &mut self.pages { let a = arg(p); p.call(&mut self.iso, name, &a); } }
     /// Aufträge, die während eines JavaScript-Aufrufs entstanden sind
@@ -197,7 +197,7 @@ impl Engine {
             let id = p.id; let ok = self.world.compose(&l, bg, css, self.size, self.dpr, id); self.pages[i].last = if ok { l } else { vec![] };
             if id != 0 { child = true; continue; }
             if ok { let s = self.world.window.unwrap(); if !self.world.egl.swap(s) { (self.world.events)(Event::Failed("Bild konnte nicht gezeigt werden".into())); }
-                if !self.loaded { self.loaded = true; self.stats.first_ms = self.world.now(); (self.world.events)(Event::Loaded); } return true; }
+                if !self.loaded { self.loaded = true; self.stats.first_ms = self.world.now() - self.opened; (self.world.events)(Event::Loaded); } return true; }
         }
         false
     }

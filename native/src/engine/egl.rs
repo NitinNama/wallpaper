@@ -84,8 +84,9 @@ impl Egl {
         let s = unsafe { (self.f.CreatePbufferSurface)(self.dpy, self.config, a.as_ptr()) };
         if s.is_null() { Err("eglCreatePbufferSurface".into()) } else { Ok(Surface(s)) }
     }
-    pub fn window(&self, hwnd: *mut c_void) -> Result<Surface, String> {
-        let a = [0x3038];
+    /// `composed`: über DirectComposition ausgeben (EGL_DIRECT_COMPOSITION_ANGLE), nötig hinter den Symbolen von Windows 11 24H2
+    pub fn window(&self, hwnd: *mut c_void, composed: bool) -> Result<Surface, String> {
+        let a = if composed { vec![0x33A5, 1, 0x3038] } else { vec![0x3038] };
         let s = unsafe { (self.f.CreateWindowSurface)(self.dpy, self.config, hwnd, a.as_ptr()) };
         if s.is_null() { Err(format!("eglCreateWindowSurface {:x}", unsafe { (self.f.GetError)() })) } else { Ok(Surface(s)) }
     }

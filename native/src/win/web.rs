@@ -1,5 +1,6 @@
 //! WebView2: nur für die Galerie und für fremde Wallpaper, die in die Sandbox gehören. Ist beides zu, läuft auch kein Browser.
-use super::{app, log, wide};
+use super::{app, wide};
+use crate::support::{debug, error as log};
 use crate::library::{Dirs, encode, inside};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -36,6 +37,8 @@ fn with_env(f: Ready) {
     if let Err(e) = unsafe { CreateCoreWebView2EnvironmentWithOptions(PCWSTR::null(), &dir, &o, &done) } { WAIT.with(|w| w.borrow_mut().clear()); log(&format!("WebView2: {e}")); super::post(|a| a.no_webview()); }
 }
 fn take(f: impl FnOnce(*mut PWSTR) -> windows::core::Result<()>) -> String { let mut p = PWSTR::null(); if f(&mut p).is_err() || p.is_null() { return String::new(); } let s = unsafe { p.to_string() }.unwrap_or_default(); unsafe { CoTaskMemFree(Some(p.0 as *const _)); } s }
+/// Fassung der WebView2-Laufzeit auf diesem Rechner
+pub fn version() -> String { let v = take(|p| unsafe { GetAvailableCoreWebView2BrowserVersionString(PCWSTR::null(), p) }); if v.is_empty() { "fehlt".into() } else { v } }
 fn host(u: &str) -> Option<&str> { u.strip_prefix("https://")?.split(['/', '?', '#']).next() }
 fn page_ok(u: &str, gallery: bool, frame: bool) -> bool { if u == "about:blank" { return true; } match host(u) { Some(h) => if gallery && !frame { h == UI } else { h.ends_with(".asciilive.example") && h != "media.asciilive.example" }, None => frame && (u.starts_with("blob:") || u.starts_with("data:") || u.starts_with("about:")) } }
 
@@ -93,7 +96,7 @@ fn configure(web: &ICoreWebView2, env: &ICoreWebView2Environment, gallery: bool,
         let mut files = vec![]; if let Ok(l) = a.cast::<ICoreWebView2WebMessageReceivedEventArgs2>().and_then(|a| a.AdditionalObjects()) { let mut n = 0; l.Count(&mut n)?; for i in 0..n { if let Ok(f) = l.GetValueAtIndex(i).and_then(|v| v.cast::<ICoreWebView2File>()) { files.push(take(|p| f.Path(p))); } } }
         message(take(|p| a.WebMessageAsJson(p)), files); Ok(())
     })), &mut t)?;
-    let m2 = me.clone(); web.add_NavigationCompleted(&NavigationCompletedEventHandler::create(Box::new(move |_, _| { m2.loaded.set(true); ready(); Ok(()) })), &mut t)?;
+    let m2 = me.clone(); web.add_NavigationCompleted(&NavigationCompletedEventHandler::create(Box::new(move |_, a| { let mut e = COREWEBVIEW2_WEB_ERROR_STATUS::default(); if let Some(a) = a { let _ = a.WebErrorStatus(&mut e); } if e.0 != 0 { log(&format!("WebView2: Seite nicht geladen ({e:?})")); } else { debug(|| "WebView2: Seite geladen".into()); } m2.loaded.set(true); ready(); Ok(()) })), &mut t)?;
     web.add_ProcessFailed(&ProcessFailedEventHandler::create(Box::new(move |_, a| { let mut k = COREWEBVIEW2_PROCESS_FAILED_KIND::default(); if let Some(a) = a { a.ProcessFailedKind(&mut k)?; } log(&format!("WebView2-Prozess: {k:?}")); if k == COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED { ENV.with(|e| *e.borrow_mut() = None); super::post(|a| a.browser_gone()); } else if k != COREWEBVIEW2_PROCESS_FAILED_KIND_UTILITY_PROCESS_EXITED { if let Some(w) = &*me.web.borrow() { let _ = w.Reload(); } } Ok(()) })), &mut t)?;
     Ok(())
 } }

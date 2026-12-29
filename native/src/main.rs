@@ -6,6 +6,8 @@ mod net;
 #[cfg_attr(not(windows), allow(dead_code))]
 mod settings;
 #[cfg_attr(not(windows), allow(dead_code))]
+mod support;
+#[cfg_attr(not(windows), allow(dead_code))]
 mod texts;
 #[cfg(windows)]
 mod win;
@@ -19,9 +21,15 @@ fn render(id: String) {
     let size = arg("--size").and_then(|s| s.split_once('x').map(|(a, b)| (a.parse().unwrap(), b.parse().unwrap()))).unwrap_or((1600, 900));
     let root = arg("--root").unwrap_or("wallpapers".into()); let q = arg("--query").unwrap_or("lang=en".into()); let secs: f64 = arg("--seconds").and_then(|s| s.parse().ok()).unwrap_or(3.0);
     engine::init(); match engine::egl() { Ok(e) => println!("Grafik: {}", e.info), Err(e) => { println!("FEHLER {e}"); return; } }
+    // `--wechsel n`: alles nacheinander in derselben Szene, wächst der Speicher?
+    if let Some(n) = arg("--wechsel").and_then(|n| n.parse::<usize>().ok()) {
+        let url = |id: &str| format!("https://app.asciilive.example/{id}/index.html?{q}"); let ids: Vec<&str> = id.split(',').collect(); let (tx, rx) = channel();
+        let s = Scene::start(Options { root: root.into(), url: url(ids[0]), size, dpr: 1.0, window: None, store: std::env::temp_dir().join("asciilive-store.json"), direct: true, composed: false }, move |e| if let Event::Loaded = e { let _ = tx.send(()); });
+        for r in 0..n { for id in &ids { s.send(Msg::Go(url(id))); let _ = rx.recv_timeout(std::time::Duration::from_secs(20)); std::thread::sleep(std::time::Duration::from_millis(400)); } println!("Runde {r}: {}", mem()); } s.stop(); println!("beendet: {}", mem()); return;
+    }
     for id in id.split(',') {
         let (tx, rx) = channel(); let me = id.to_string();
-        let s = Scene::start(Options { root: root.clone().into(), url: format!("https://app.asciilive.example/{id}/index.html?{q}"), size, dpr: arg("--dpr").and_then(|s| s.parse().ok()).unwrap_or(1.0), window: None, store: std::env::temp_dir().join("asciilive-store.json"), direct: arg("--direct").is_none() }, move |e| match e { Event::Loaded => { let _ = tx.send(()); } Event::Failed(t) => println!("FEHLER {me} {t}"), Event::Log(k, t) => println!("{} {me} {t}", ["log", "WARN", "FEHLER"][k as usize]), Event::Post(_) => {} });
+        let s = Scene::start(Options { root: root.clone().into(), url: format!("https://app.asciilive.example/{id}/index.html?{q}"), size, dpr: arg("--dpr").and_then(|s| s.parse().ok()).unwrap_or(1.0), window: None, store: std::env::temp_dir().join("asciilive-store.json"), direct: arg("--direct").is_none(), composed: false }, move |e| match e { Event::Loaded => { let _ = tx.send(()); } Event::Failed(t) => println!("FEHLER {me} {t}"), Event::Log(k, t) => println!("{} {me} {t}", ["log", "WARN", "FEHLER"][k as usize]), Event::Post(_) => {} });
         if rx.recv_timeout(std::time::Duration::from_secs(20)).is_err() { println!("FEHLER {id} kein Bild"); }
         if let Some(t) = arg("--sim") { let (a, b) = channel(); s.send(Msg::Eval(format!("AsciiLive._sim({t})"), a)); let r = b.recv().unwrap_or_default(); if r != "undefined" { println!("{r}"); } }
         if let Some(c) = arg("--eval") { let (a, b) = channel(); s.send(Msg::Eval(c, a)); println!("{}", b.recv().unwrap_or_default()); }

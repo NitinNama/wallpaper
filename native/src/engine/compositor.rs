@@ -71,6 +71,8 @@ impl Compositor {
         }
         (b.fbo, b.tex)
     } }
+    /// Zwischenbilder freigeben, die eine Szene hinterlassen hat
+    pub fn clear(&mut self, gl: &Gl) { for id in self.buffers.keys().copied().collect::<Vec<_>>() { self.drop_buffer(gl, id); } }
     pub fn drop_buffer(&mut self, gl: &Gl, id: i32) { if let Some(b) = self.buffers.remove(&id) { unsafe { (gl.DeleteFramebuffers)(1, &b.fbo); (gl.DeleteTextures)(1, &b.tex); } } }
 }
 

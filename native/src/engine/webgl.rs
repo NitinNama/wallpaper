@@ -12,14 +12,18 @@ pub enum Target { Own, Window, Hidden }
 pub struct GlCanvas {
     pub world: *mut World, pub ctx: Context, pub w: i32, pub h: i32, pub tex: u32, fbo: u32, pub target: Target, pub drawn: bool,
     null_bound: (bool, bool), rebind: bool, flip: bool, premul: bool, align: i32, pack_bound: bool, unpack_bound: bool, bound: Vec<Box<Bound<GlCanvas>>>,
+    /// Texturen, Puffer und Programme teilen sich alle Kontexte: Sie verschwinden nicht mit dem Kontext, also merken wir sie uns.
+    owned: std::collections::HashSet<(Owned, u32)>,
 }
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
+enum Owned { VertexArray, Framebuffer, Buffer, Texture, Renderbuffer, Program, Shader }
 
 type C<'a, 's, 'i> = Call<'a, 's, 'i, GlCanvas>;
 
 impl GlCanvas {
     pub fn new(world: *mut World, w: i32, h: i32) -> Result<Box<GlCanvas>, String> {
         let wd = unsafe { &mut *world }; let ctx = wd.egl.context(Some(wd.root))?;
-        let mut c = Box::new(GlCanvas { world, ctx, w: 0, h: 0, tex: 0, fbo: 0, target: Target::Own, drawn: false, null_bound: (true, true), rebind: false, flip: false, premul: false, align: 4, pack_bound: false, unpack_bound: false, bound: vec![] });
+        let mut c = Box::new(GlCanvas { world, ctx, w: 0, h: 0, tex: 0, fbo: 0, target: Target::Own, drawn: false, null_bound: (true, true), rebind: false, flip: false, premul: false, align: 4, pack_bound: false, unpack_bound: false, bound: vec![], owned: Default::default() });
         c.size(w, h); Ok(c)
     }
     fn egl(&self) -> &'static Egl { unsafe { (*self.world).egl } }
@@ -54,11 +58,19 @@ impl GlCanvas {
         o
     }
 }
-impl Drop for GlCanvas { fn drop(&mut self) { let w = unsafe { &mut *self.world }; w.make_current(w.dummy, w.root); self.egl().destroy_context(self.ctx); } }
+impl Drop for GlCanvas { fn drop(&mut self) {
+    self.target = Target::Own; self.rebind = false; self.current(); let gl = self.gl();
+    unsafe {
+        (gl.UseProgram)(0); (gl.BindVertexArray)(0); let mut l: Vec<_> = self.owned.drain().collect(); l.sort(); // erst, was andere festhält
+        for (k, v) in l { match k { Owned::VertexArray => (gl.DeleteVertexArrays)(1, &v), Owned::Framebuffer => (gl.DeleteFramebuffers)(1, &v), Owned::Buffer => (gl.DeleteBuffers)(1, &v), Owned::Texture => (gl.DeleteTextures)(1, &v), Owned::Renderbuffer => (gl.DeleteRenderbuffers)(1, &v), Owned::Program => (gl.DeleteProgram)(v), Owned::Shader => (gl.DeleteShader)(v) } }
+        (gl.DeleteFramebuffers)(1, &self.fbo); (gl.DeleteTextures)(1, &self.tex); (gl.Flush)();
+    }
+    let w = unsafe { &mut *self.world }; w.make_current(w.dummy, w.root); self.egl().destroy_context(self.ctx);
+} }
 
 fn cstr(s: String) -> CString { CString::new(s.replace('\0', "")).unwrap() }
-fn made(c: &mut C, f: unsafe extern "system" fn(i32, *mut u32)) { let mut v = 0; unsafe { f(1, &mut v) }; c.give_int(v as i32); }
-fn gone(c: &mut C, f: unsafe extern "system" fn(i32, *const u32)) { let v = c.u(0); if v != 0 { unsafe { f(1, &v) } } }
+fn made(c: &mut C, k: Owned, f: unsafe extern "system" fn(i32, *mut u32)) { let mut v = 0; unsafe { f(1, &mut v) }; c.on.owned.insert((k, v)); c.give_int(v as i32); }
+fn gone(c: &mut C, k: Owned, f: unsafe extern "system" fn(i32, *const u32)) { let v = c.u(0); c.on.owned.remove(&(k, v)); if v != 0 { unsafe { f(1, &v) } } }
 fn log(c: &mut C, get: unsafe extern "system" fn(u32, i32, *mut i32, *mut c_char)) { let mut b = vec![0u8; 4096]; let mut n = 0; unsafe { get(c.u(0), 4096, &mut n, b.as_mut_ptr() as *mut c_char) }; let s = String::from_utf8_lossy(&b[..n.max(0) as usize]).into_owned(); c.give_text(&s); }
 
 /// Bild, das an eine Textur geht: Größe und Daten
@@ -104,9 +116,9 @@ const FUNCTIONS: &[(&str, Fun<GlCanvas>)] = table! {
     "bufferData" => |c, g| { let (t, u) = (c.u(0), c.u(2)); if c.args.get(1).is_number() { let n = c.num(1) as usize; let zero = vec![0u8; n]; (g.BufferData)(t, n as isize, zero.as_ptr() as *const c_void, u) } else if let Some(b) = c.bytes(1) { (g.BufferData)(t, b.len() as isize, b.as_ptr() as *const c_void, u) } };
     "bufferSubData" => |c, g| { let (t, o) = (c.u(0), c.num(1) as isize); if let Some(b) = c.bytes(2) { if !b.is_empty() { (g.BufferSubData)(t, o, b.len() as isize, b.as_ptr() as *const c_void) } } };
     "checkFramebufferStatus" => |c, g| { let v = (g.CheckFramebufferStatus)(c.u(0)); c.give(v as f64) }; "clear" => |c, g| { if c.on.null_bound.0 { c.on.drawn = true; } (g.Clear)(c.u(0)) }; "clearColor" => |c, g| (g.ClearColor)(c.f(0), c.f(1), c.f(2), c.f(3)); "clearDepth" => |c, g| (g.ClearDepthf)(c.f(0));
-    "colorMask" => |c, g| (g.ColorMask)(c.i(0) as u8, c.i(1) as u8, c.i(2) as u8, c.i(3) as u8); "compileShader" => |c, g| (g.CompileShader)(c.u(0)); "createBuffer" => |c, g| made(c, g.GenBuffers); "createFramebuffer" => |c, g| made(c, g.GenFramebuffers);
-    "createProgram" => |c, g| { let v = (g.CreateProgram)(); c.give_int(v as i32) }; "createRenderbuffer" => |c, g| made(c, g.GenRenderbuffers); "createShader" => |c, g| { let v = (g.CreateShader)(c.u(0)); c.give_int(v as i32) }; "createTexture" => |c, g| made(c, g.GenTextures); "createVertexArray" => |c, g| made(c, g.GenVertexArrays);
-    "cullFace" => |c, g| (g.CullFace)(c.u(0)); "deleteBuffer" => |c, g| gone(c, g.DeleteBuffers); "deleteFramebuffer" => |c, g| gone(c, g.DeleteFramebuffers); "deleteProgram" => |c, g| (g.DeleteProgram)(c.u(0)); "deleteRenderbuffer" => |c, g| gone(c, g.DeleteRenderbuffers); "deleteShader" => |c, g| (g.DeleteShader)(c.u(0)); "deleteTexture" => |c, g| gone(c, g.DeleteTextures); "deleteVertexArray" => |c, g| gone(c, g.DeleteVertexArrays);
+    "colorMask" => |c, g| (g.ColorMask)(c.i(0) as u8, c.i(1) as u8, c.i(2) as u8, c.i(3) as u8); "compileShader" => |c, g| (g.CompileShader)(c.u(0)); "createBuffer" => |c, g| made(c, Owned::Buffer, g.GenBuffers); "createFramebuffer" => |c, g| made(c, Owned::Framebuffer, g.GenFramebuffers);
+    "createProgram" => |c, g| { let v = (g.CreateProgram)(); c.on.owned.insert((Owned::Program, v)); c.give_int(v as i32) }; "createRenderbuffer" => |c, g| made(c, Owned::Renderbuffer, g.GenRenderbuffers); "createShader" => |c, g| { let v = (g.CreateShader)(c.u(0)); c.on.owned.insert((Owned::Shader, v)); c.give_int(v as i32) }; "createTexture" => |c, g| made(c, Owned::Texture, g.GenTextures); "createVertexArray" => |c, g| made(c, Owned::VertexArray, g.GenVertexArrays);
+    "cullFace" => |c, g| (g.CullFace)(c.u(0)); "deleteBuffer" => |c, g| gone(c, Owned::Buffer, g.DeleteBuffers); "deleteFramebuffer" => |c, g| gone(c, Owned::Framebuffer, g.DeleteFramebuffers); "deleteProgram" => |c, g| { let v = c.u(0); c.on.owned.remove(&(Owned::Program, v)); (g.DeleteProgram)(v) }; "deleteRenderbuffer" => |c, g| gone(c, Owned::Renderbuffer, g.DeleteRenderbuffers); "deleteShader" => |c, g| { let v = c.u(0); c.on.owned.remove(&(Owned::Shader, v)); (g.DeleteShader)(v) }; "deleteTexture" => |c, g| gone(c, Owned::Texture, g.DeleteTextures); "deleteVertexArray" => |c, g| gone(c, Owned::VertexArray, g.DeleteVertexArrays);
     "depthFunc" => |c, g| (g.DepthFunc)(c.u(0)); "depthMask" => |c, g| (g.DepthMask)(c.i(0) as u8); "disable" => |c, g| (g.Disable)(c.u(0)); "disableVertexAttribArray" => |c, g| (g.DisableVertexAttribArray)(c.u(0));
     "drawArrays" => |c, g| { if c.on.skip() { return; } (g.DrawArrays)(c.u(0), c.i(1), c.i(2)) }; "drawArraysInstanced" => |c, g| { if c.on.skip() { return; } (g.DrawArraysInstanced)(c.u(0), c.i(1), c.i(2), c.i(3)) };
     "drawElements" => |c, g| { if c.on.skip() { return; } (g.DrawElements)(c.u(0), c.i(1), c.u(2), c.num(3) as usize as *const c_void) }; "drawElementsInstanced" => |c, g| { if c.on.skip() { return; } (g.DrawElementsInstanced)(c.u(0), c.i(1), c.u(2), c.num(3) as usize as *const c_void, c.i(4)) };

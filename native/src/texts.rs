@@ -12,5 +12,8 @@ const MORE: &[(&str, &str, &str)] = &[
     ("noDesktop", "Der Desktop wurde nicht gefunden. ascii live versucht es weiter.", "The desktop was not found. ascii live keeps trying."), ("webview2Missing", "Für die Galerie fehlt die Microsoft Edge WebView2 Runtime. Download-Seite öffnen?", "The gallery needs the Microsoft Edge WebView2 Runtime. Open the download page?"),
     ("notYet", "Das gibt es in der Rust-Testversion noch nicht.", "Not available in the Rust preview yet."), ("noGraphics", "Die Grafik konnte nicht gestartet werden: ", "Could not start the graphics: "),
 ];
-pub fn t(k: &str) -> String { let l = lang(); if let Some(m) = MORE.iter().find(|m| m.0 == k) { return if l == "de" { m.1 } else { m.2 }.into(); } all()[&l][k].as_str().or(all()["en"][k].as_str()).unwrap_or(k).to_string() }
+static OWN: OnceLock<Value> = OnceLock::new();
+/// Texte dieser Fassung in allen Sprachen (texts.json: eine Liste je Text)
+fn own(k: &str, l: &str) -> Option<String> { let v = OWN.get_or_init(|| serde_json::from_str(include_str!("../texts.json")).unwrap()); let i = v["_"].as_array()?.iter().position(|x| x == l)?; v[k][i].as_str().map(Into::into) }
+pub fn t(k: &str) -> String { let l = lang(); if let Some(s) = own(k, &l) { return s; } if let Some(m) = MORE.iter().find(|m| m.0 == k) { return if l == "de" { m.1 } else { m.2 }.into(); } all()[&l][k].as_str().or(all()["en"][k].as_str()).unwrap_or(k).to_string() }
 pub fn t1(k: &str, a: &str) -> String { t(k).replace("{0}", a) }

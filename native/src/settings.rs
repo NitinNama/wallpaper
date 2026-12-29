@@ -10,7 +10,7 @@ fn defaults() -> Value { json!({
     "language": "auto", "theme": "system", "checkUpdates": true, "skippedVersion": null, "performance": "ausgewogen",
     "playlist": { "enabled": false, "items": [], "interval": 30, "shuffle": false, "perMonitor": false, "position": 0 }, "hotkeysEnabled": true, "hotkeys": default_hotkeys(),
     "lockScreenAuto": false, "colorTheme": "", "pet": "", "depth": 0, "weatherAll": false, "weatherAuto": false, "weatherCity": "", "focus": null, "focusWork": 25, "focusRest": 5, "span": false, "saverWallpaper": "", "userNetwork": false,
-    "dayNight": { "enabled": false, "day": "builtin/bergsee", "night": "builtin/polarlicht", "bySun": false, "dayStart": "07:00", "nightStart": "19:00" }, "locationLat": null, "locationLon": null, "embedMode": "Auto", "values": {} }) }
+    "dayNight": { "enabled": false, "day": "builtin/bergsee", "night": "builtin/polarlicht", "bySun": false, "dayStart": "07:00", "nightStart": "19:00" }, "locationLat": null, "locationLon": null, "embedMode": "Auto", "debugLog": false, "values": {} }) }
 
 impl Settings {
     pub fn load(file: PathBuf) -> Settings {
@@ -27,6 +27,7 @@ impl Settings {
         if let Some(d) = self.file.parent() { let _ = std::fs::create_dir_all(d); } let tmp = self.file.with_extension("json.tmp");
         if std::fs::write(&tmp, serde_json::to_string_pretty(&self.v).unwrap_or_default()).is_ok() { let _ = std::fs::rename(&tmp, &self.file); }
     }
+    pub fn all(&self) -> &Map<String, Value> { &self.v }
     pub fn get(&self, k: &str) -> &Value { self.v.get(k).unwrap_or(&Value::Null) }
     pub fn set(&mut self, k: &str, v: impl Into<Value>) { self.v.insert(k.into(), v.into()); }
     pub fn b(&self, k: &str) -> bool { self.get(k).as_bool().unwrap_or(false) }

@@ -36,7 +36,7 @@ pub fn whole(all: &[Monitor]) -> Area { let x = all.iter().map(|m| m.area.x).min
 
 /// Wo ein Wallpaper-Fenster hinkommt
 #[derive(Clone, Copy, PartialEq, Debug)]
-pub struct Place { pub parent: HWND, after: HWND, layered: bool, pub kind: &'static str }
+pub struct Place { pub parent: HWND, after: HWND, layered: bool, pub composed: bool, pub kind: &'static str }
 unsafe impl Send for Place {}
 
 fn child(p: HWND, class: PCWSTR) -> Option<HWND> { unsafe { FindWindowExW(Some(p), None, class, None).ok().filter(|h| !h.is_invalid()) } }
@@ -44,15 +44,16 @@ pub fn alive(h: HWND) -> bool { unsafe { IsWindow(Some(h)).as_bool() } }
 
 /// Bittet den Explorer um die Ebene hinter den Symbolen und sucht sie. `mode` wie in den Einstellungen: auto, classic, raised, raisedLayered.
 pub fn find_place(mode: &str) -> Option<Place> { unsafe {
+    let how = super::args("--ausgabe").unwrap_or_default(); // nur zum Ausprobieren: plain, dcomp, layered
     let progman = FindWindowW(w!("Progman"), None).ok().filter(|h| !h.is_invalid())?;
     for (a, b) in [(0xD, 1), (0, 0)] { SendMessageTimeoutW(progman, 0x052C, WPARAM(a), LPARAM(b), SMTO_NORMAL, 1000, None); }
     let icons = child(progman, w!("SHELLDLL_DefView")); let mode = mode.to_lowercase();
     // Windows 11 ab 24H2: Symbole und Hintergrund liegen beide unter Progman
-    if let Some(v) = icons { if mode.starts_with("raised") || (mode != "classic" && child(progman, w!("WorkerW")).is_some()) { return Some(Place { parent: progman, after: v, layered: mode == "raisedlayered", kind: "24H2" }); } }
+    if let Some(v) = icons { if mode.starts_with("raised") || (mode != "classic" && child(progman, w!("WorkerW")).is_some()) { return Some(Place { parent: progman, after: v, layered: mode == "raisedlayered" || how.contains("layered"), composed: !how.contains("plain"), kind: "24H2" }); } }
     unsafe extern "system" fn each(top: HWND, p: LPARAM) -> BOOL { unsafe { if child(top, w!("SHELLDLL_DefView")).is_some() { if let Ok(n) = FindWindowExW(None, Some(top), w!("WorkerW"), None) { if !n.is_invalid() { *(p.0 as *mut HWND) = n; } } } true.into() } }
     let mut worker = HWND::default(); let _ = EnumWindows(Some(each), LPARAM(&mut worker as *mut _ as isize));
-    if !worker.is_invalid() { return Some(Place { parent: worker, after: HWND_TOP, layered: false, kind: "WorkerW" }); }
-    Some(match icons { Some(v) => Place { parent: progman, after: v, layered: false, kind: "Progman" }, None => Place { parent: progman, after: HWND_BOTTOM, layered: false, kind: "Progman unten" } })
+    if !worker.is_invalid() { return Some(Place { parent: worker, after: HWND_TOP, layered: false, composed: how.contains("dcomp"), kind: "WorkerW" }); }
+    Some(match icons { Some(v) => Place { parent: progman, after: v, layered: false, composed: how.contains("dcomp"), kind: "Progman" }, None => Place { parent: progman, after: HWND_BOTTOM, layered: false, composed: how.contains("dcomp"), kind: "Progman unten" } })
 } }
 pub fn attach(h: HWND, p: &Place, a: &Area) -> bool { unsafe {
     let st = GetWindowLongPtrW(h, GWL_STYLE) as u32; let st = (st & !(WS_POPUP | WS_CAPTION | WS_THICKFRAME | WS_SYSMENU).0) | (WS_CHILD | WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN).0; SetWindowLongPtrW(h, GWL_STYLE, st as isize);
@@ -98,3 +99,5 @@ pub fn screenshot(a: &Area) -> Vec<u8> { unsafe {
     let mut i = BITMAPINFO::default(); i.bmiHeader = BITMAPINFOHEADER { biSize: 40, biWidth: a.w, biHeight: -a.h, biPlanes: 1, biBitCount: 32, ..Default::default() }; let mut d = vec![0u8; (a.w * a.h * 4) as usize]; GetDIBits(m, b, 0, a.h as u32, Some(d.as_mut_ptr() as *mut _), &mut i, DIB_RGB_COLORS);
     let _ = DeleteObject(b.into()); let _ = DeleteDC(m); ReleaseDC(None, dc); for p in d.chunks_exact_mut(4) { p.swap(0, 2); p[3] = 255; } d
 } }
+/// Aufbau des Desktops in Worten, für das Protokoll
+pub fn describe() -> String { unsafe { let Ok(p) = FindWindowW(w!("Progman"), None) else { return "kein Progman (Explorer läuft nicht?)".into() }; let f = |c| child(p, c).is_some(); format!("{} | Progman: Symbole {}, WorkerW {}, Stil {:#x}", find_place("auto").map_or("keiner".into(), |x| format!("{} (DirectComposition {})", x.kind, x.composed)), f(w!("SHELLDLL_DefView")), f(w!("WorkerW")), GetWindowLongPtrW(p, GWL_EXSTYLE)) } }

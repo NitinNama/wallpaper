@@ -1,5 +1,6 @@
 //! Alles, was Windows sonst noch weiß: Netz, Ton, laufender Titel, Auslastung, Autostart, Standort, Sperrbildschirm.
-use super::{log, wide};
+use super::wide;
+use crate::support::error as log;
 use serde_json::{Value, json};
 use std::sync::{Arc, Mutex, atomic::{AtomicBool, Ordering}};
 use windows::Win32::Foundation::*;
@@ -123,3 +124,16 @@ pub fn locate() -> Result<(f64, f64), bool> {
     match go() { Ok(Some(p)) => Ok(p), Ok(None) => Err(true), Err(e) => { log(&format!("Standort: {e}")); Err(false) } }
 }
 pub fn lock_screen(file: &std::path::Path) -> Result<(), String> { let go = || -> windows::core::Result<()> { let f = windows::Storage::StorageFile::GetFileFromPathAsync(&HSTRING::from(file.as_os_str()))?.join()?; windows::System::UserProfile::LockScreen::SetImageFileAsync(&f)?.join() }; go().map_err(|e| e.message()) }
+
+// ------------------------------------------------------------------ für das Protokoll
+fn local(name: PCWSTR) -> String { unsafe { let mut b = [0u16; 128]; let mut n = 256; if RegGetValueW(HKEY_LOCAL_MACHINE, w!("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"), name, RRF_RT_REG_SZ, None, Some(b.as_mut_ptr() as *mut _), Some(&mut n)).is_err() { return String::new(); } String::from_utf16_lossy(&b[..(n as usize / 2).saturating_sub(1)]) } }
+/// Windows-Fassung, Prozessor, Speicher, Sprache
+pub fn describe() -> String { unsafe {
+    let mut u = 0u32; let mut n = 4; let _ = RegGetValueW(HKEY_LOCAL_MACHINE, w!("SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion"), w!("UBR"), RRF_RT_REG_DWORD, None, Some(&mut u as *mut _ as *mut _), Some(&mut n)); let mut si = SYSTEM_INFO::default(); GetSystemInfo(&mut si); let mut m = MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() }; let _ = GlobalMemoryStatusEx(&mut m);
+    let mut b = [0u16; 128]; let mut n = 256; let cpu = if RegGetValueW(HKEY_LOCAL_MACHINE, w!("HARDWARE\\DESCRIPTION\\System\\CentralProcessor\\0"), w!("ProcessorNameString"), RRF_RT_REG_SZ, None, Some(b.as_mut_ptr() as *mut _), Some(&mut n)).is_ok() { String::from_utf16_lossy(&b[..(n as usize / 2).saturating_sub(1)]) } else { "?".into() };
+    let mut p = SYSTEM_POWER_STATUS::default(); let _ = GetSystemPowerStatus(&mut p); format!("Windows: {} {} (Build {}.{u}) | Sprache {} | {}, {} Kerne | {:.0} GB Speicher | {}", local(w!("ProductName")), local(w!("DisplayVersion")), local(w!("CurrentBuildNumber")), language(), cpu.trim(), si.dwNumberOfProcessors, m.ullTotalPhys as f64 / 1073741824.0, if p.ACLineStatus == 0 { "auf Akku" } else { "am Strom" })
+} }
+/// Schreibt bei einem Absturz außerhalb von Rust (Treiber, V8) noch Art und Ort ins Protokoll
+pub fn watch_crashes() { use windows::Win32::System::Diagnostics::Debug::*; use windows::Win32::System::LibraryLoader::*;
+    unsafe extern "system" fn dying(p: *const EXCEPTION_POINTERS) -> i32 { unsafe { if let Some(r) = p.as_ref().and_then(|p| p.ExceptionRecord.as_ref()) { let mut m = HMODULE::default(); let mut name = String::from("?"); let mut off = r.ExceptionAddress as usize; if GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, PCWSTR(r.ExceptionAddress as *const u16), &mut m).is_ok() { let mut b = [0u16; 260]; let n = GetModuleFileNameW(Some(m), &mut b); name = String::from_utf16_lossy(&b[..n as usize]).rsplit('\\').next().unwrap_or("?").into(); off -= m.0 as usize; } log(&format!("ABSTURZ {:#x} in {name}+{off:#x}, Thread {}", r.ExceptionCode.0, GetCurrentThreadId())); } } 0 }
+    unsafe { SetUnhandledExceptionFilter(Some(dying)); } }

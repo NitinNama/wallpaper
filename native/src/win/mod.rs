@@ -39,13 +39,12 @@ enum T { Watch = 1, Audio, Mouse, System, Media, Minute, Playlist, Phase, Perf, 
 
 thread_local! { static APP: Cell<*mut App> = const { Cell::new(std::ptr::null_mut()) }; }
 static MAIN: std::sync::atomic::AtomicIsize = std::sync::atomic::AtomicIsize::new(0);
-static LOGFILE: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
 /// Nur vom Hauptthread aus; lebt bis zum Programmende.
 pub fn app() -> &'static mut App { unsafe { &mut *APP.with(|a| a.get()) } }
 type Job = Box<dyn FnOnce(&mut App) + Send>;
 /// Im Hauptthread ausführen, von überall her
 pub fn post(f: impl FnOnce(&mut App) + Send + 'static) { let p = Box::into_raw(Box::new(Box::new(f) as Job)); let h = HWND(MAIN.load(std::sync::atomic::Ordering::Relaxed) as *mut _); if unsafe { PostMessageW(Some(h), WM_CALL, WPARAM(0), LPARAM(p as isize)) }.is_err() { drop(unsafe { Box::from_raw(p) }); } }
-pub fn log(s: &str) { use std::io::Write; println!("{s}"); if let Some(f) = LOGFILE.get() { if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(f) { let _ = writeln!(f, "[{}] {s}", now_ms() / 1000); } } }
+use crate::support::{self, debug, error, log};
 fn now_ms() -> i64 { SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_millis() as i64) }
 
 enum View { Native(Scene), Web(Web) }
@@ -109,16 +108,17 @@ pub fn dirs() -> Dirs {
 
 pub fn run() { unsafe {
     let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
-    let dirs = dirs(); let _ = std::fs::create_dir_all(&dirs.data); let _ = std::fs::create_dir_all(&dirs.cache); let _ = LOGFILE.set(dirs.data.join("rust.log")); if std::fs::metadata(dirs.data.join("rust.log")).is_ok_and(|m| m.len() > 1 << 20) { let _ = std::fs::remove_file(dirs.data.join("rust.log")); }
+    let dirs = dirs(); let _ = std::fs::create_dir_all(&dirs.data); let _ = std::fs::create_dir_all(&dirs.cache); 
     let test = args("--data").is_some(); let name = |n: &str| wide(&format!("AsciiLive.{n}{}", if test { ".Test" } else { "" }));
     // Läuft diese Fassung schon, zeigt sie ihre Galerie. Läuft noch die .NET-App, wird sie gebeten, sich zu beenden.
     let mine = CreateMutexW(None, true, PCWSTR(name("Rust").as_ptr())); if GetLastError() == ERROR_ALREADY_EXISTS { if let Ok(e) = OpenEventW(EVENT_MODIFY_STATE, false, PCWSTR(name(if args("--exit").is_some() { "Exit" } else { "ShowGallery" }).as_ptr())) { let _ = SetEvent(e); } return; } if args("--exit").is_some() { return; }
     if let Ok(e) = OpenEventW(EVENT_MODIFY_STATE, false, PCWSTR(name("Exit").as_ptr())) { let _ = SetEvent(e); let _ = CloseHandle(e); std::thread::sleep(std::time::Duration::from_millis(2500)); }
     let single = CreateMutexW(None, true, PCWSTR(name("SingleInstance").as_ptr())); std::mem::forget((mine, single));
+    let s = Settings::load(dirs.data.join("settings.json")); let clean = support::open(dirs.data.join("logs"), s.b("debugLog") || std::env::args().any(|a| a == "--debug")); sys::watch_crashes(); if !clean { error("beim letzten Mal nicht ordentlich beendet"); }
     engine::init();
     class(w!("AsciiLive.Main"), Some(main_proc), 0); class(w!("AsciiLive.View"), Some(view_proc), 0); class(w!("AsciiLive.Gallery"), Some(gallery_proc), 0x100f0f);
     let main = CreateWindowExW(WS_EX_TOOLWINDOW, w!("AsciiLive.Main"), w!("ascii live"), WS_POPUP, 0, 0, 0, 0, None, None, None, None).unwrap(); MAIN.store(main.0 as isize, std::sync::atomic::Ordering::Relaxed);
-    let s = Settings::load(dirs.data.join("settings.json")); texts::set(s.s("language"), &sys::language()); let lib = library::scan(&dirs);
+    texts::set(s.s("language"), &sys::language()); let lib = library::scan(&dirs);
     let a = Box::leak(Box::new(App { s, dirs, lib, main, hosts: HashMap::new(), retired: vec![], hidden: HashSet::new(), gallery: None, exiting: false, warned: false, audio: Default::default(), stats: Default::default(), perf: Default::default(), media_busy: false, media_key: String::new(), pomo: Default::default(), focus_phase: 0, weather: None, weather_at: None, weather_busy: false, is_day: None, located: None, locating: false, hotkeys: HashMap::new(), hotkey_ok: Map::new(), timers: HashSet::new(), tray_msg: RegisterWindowMessageW(w!("TaskbarCreated")), clip: None, checking: false, busy: false, test })); APP.with(|p| p.set(a));
     for (n, exit) in [("ShowGallery", false), ("Exit", true)] { let e = CreateEventW(None, false, false, PCWSTR(name(n).as_ptr())).unwrap().0 as isize; std::thread::spawn(move || loop { WaitForSingleObject(HANDLE(e as *mut _), INFINITE); post(move |a| if exit { a.exit() } else { a.show_gallery() }); }); }
     a.start(); if let Some(d) = args("--selftest") { selftest::start(PathBuf::from(d)); } let mut m = MSG::default(); while GetMessageW(&mut m, None, 0, 0).as_bool() { let _ = TranslateMessage(&m); DispatchMessageW(&m); }
@@ -126,7 +126,8 @@ pub fn run() { unsafe {
 
 impl App {
     fn start(&mut self) {
-        match engine::egl() { Ok(e) => log(&format!("ascii live {} | {}", env!("CARGO_PKG_VERSION"), e.info)), Err(e) => { log(&e); message(&(t("noGraphics") + &e), MB_ICONERROR); } }
+        match engine::egl() { Ok(e) => log(&format!("ascii live {} | {}", env!("CARGO_PKG_VERSION"), e.info)), Err(e) => { error(&e); message(&(t("noGraphics") + &e), MB_ICONERROR); } }
+        for l in self.facts().lines() { log(l); }
         self.tray(NIM_ADD); self.apply_hotkeys(false); self.timer(T::Watch, 1000); self.timer(T::Minute, 20000);
         let p = self.s.get("playlist").clone(); if p["enabled"] == true && p["interval"].as_i64().unwrap_or(0) <= 0 && self.items().len() > 1 { self.step(1, true); }
         self.restart_playlist(); self.day_night(false, false); self.sync(false); self.locate(false); let f = self.s.get("focus").clone(); self.set_focus(f); self.update_weather(false); if self.s.b("checkUpdates") && !self.test { self.timer(T::Update, 15000); }
@@ -135,7 +136,7 @@ impl App {
     pub fn exit(&mut self) {
         if self.exiting { return; } self.exiting = true; self.s.save(); for t in self.timers.drain() { unsafe { let _ = KillTimer(Some(self.main), t); } } self.audio.stop(); self.apply_hotkeys(true);
         if let Some((h, _)) = &self.gallery { let h = *h; unsafe { let _ = DestroyWindow(h); } } let had = !self.hosts.is_empty(); for (_, h) in std::mem::take(&mut self.hosts) { Self::close(h); } for h in std::mem::take(&mut self.retired) { Self::close(h); }
-        if had { desktop::refresh_wallpaper(); } self.tray(NIM_DELETE); unsafe { let _ = DestroyWindow(self.main); }
+        if had { desktop::refresh_wallpaper(); } self.tray(NIM_DELETE); unsafe { support::close(); let _ = DestroyWindow(self.main); }
     }
     fn timer(&mut self, k: T, ms: u32) { self.timers.insert(k as usize); unsafe { SetTimer(Some(self.main), k as usize, ms, None); } }
     fn stop_timer(&mut self, k: T) { if self.timers.remove(&(k as usize)) { unsafe { let _ = KillTimer(Some(self.main), k as usize); } } }
@@ -143,7 +144,7 @@ impl App {
     fn tick(&mut self, id: usize) {
         if self.exiting { return; } let is = |k: T| k as usize == id;
         if is(T::Watch) { self.watch(); } else if is(T::Audio) { let m = self.audio.read(); self.send(&m, |a, h| a.wants_audio(h)); } else if is(T::Mouse) { self.pump_mouse(); } else if is(T::System) { let m = self.stats.read(); self.send(&m, |a, h| a.tile(h, "systemTile")); }
-        else if is(T::Media) { self.pump_media(); } else if is(T::Minute) { self.day_night(false, true); self.update_weather(false); } else if is(T::Playlist) { if !self.s.b("paused") { self.step(1, false); } } else if is(T::Phase) { self.phases(); } else if is(T::Perf) { self.pump_perf(); }
+        else if is(T::Media) { self.pump_media(); } else if is(T::Minute) { self.heartbeat(); self.day_night(false, true); self.update_weather(false); } else if is(T::Playlist) { if !self.s.b("paused") { self.step(1, false); } } else if is(T::Phase) { self.phases(); } else if is(T::Perf) { self.pump_perf(); }
         else if is(T::Update) { self.timer(T::Update, 6 * 3600 * 1000); if self.s.b("checkUpdates") { self.check_updates(false); } } else if is(T::Display) { self.stop_timer(T::Display); self.sync(true); } else if is(T::Retire) { self.stop_timer(T::Retire); for h in std::mem::take(&mut self.retired) { Self::close(h); } for h in self.hosts.values() { if let Some(p) = &h.place { desktop::reposition(h.hwnd, p, &h.area); } } } else if is(T::Lock) { self.stop_timer(T::Lock); self.lock_screen(false); }
     }
 
@@ -184,7 +185,7 @@ impl App {
         let mut r = RECT::default(); let _ = GetClientRect(hwnd, &mut r); let key = slot.key.clone();
         let view = if w.native() {
             let root = if w.source == "builtin" { self.dirs.builtin.clone() } else { self.dirs.user.clone() }; let id = hwnd.0 as isize;
-            View::Native(Scene::start(Options { root, url: native(&url), size: (r.right.max(1), r.bottom.max(1)), dpr: slot.dpi, window: Some(id), store: self.dirs.data.join("bestwerte.json"), direct: true }, move |e| post(move |a| a.event(id, e))))
+            View::Native(Scene::start(Options { root, url: native(&url), size: (r.right.max(1), r.bottom.max(1)), dpr: slot.dpi, window: Some(id), store: self.dirs.data.join("bestwerte.json"), direct: true, composed: place.is_some_and(|p| p.composed) }, move |e| post(move |a| a.event(id, e))))
         } else { let id = hwnd.0 as isize; View::Web(Web::open(hwnd, Kind::Wallpaper, &url, |_, _| {}, move || post(move |a| a.event(id, Event::Loaded)))) };
         self.hosts.insert(key, Host { hwnd, area: a, primary: slot.primary, dpi: slot.dpi, id: w.id.clone(), url, view: Some(view), paused: false, loaded: false, place, last_mouse: String::new(), tries: 0 });
     } }
@@ -192,9 +193,9 @@ impl App {
     fn event(&mut self, hwnd: isize, e: Event) {
         let Some((key, h)) = self.hosts.iter_mut().find(|h| h.1.hwnd.0 as isize == hwnd).map(|(k, h)| (k.clone(), h)) else { return };
         match e {
-            Event::Log(k, t) => if k > 0 { log(&format!("{key}: {t}")) }, Event::Post(_) => {}
-            Event::Loaded => { h.loaded = true; h.tries = 0; let paused = h.paused; self.pause_view(&key, paused, true); self.greet(&key); if self.hosts.values().all(|h| h.loaded) && !self.retired.is_empty() { self.timer(T::Retire, 700); } }
-            Event::Failed(t) => { h.tries += 1; let again = h.tries < 4; log(&format!("{key}: {t}")); if again { let old = self.hosts.remove(&key).unwrap(); let n = old.tries; Self::close(old); std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_secs(2)); post(move |a| { a.sync(false); if let Some(h) = a.hosts.get_mut(&key) { h.tries = n; } }); }); } }
+            Event::Log(k, t) => if k > 1 { error(&format!("{key}: {t}")) } else if k == 1 { log(&format!("{key}: {t}")) } else { debug(|| format!("{key}: {t}")) }, Event::Post(_) => {}
+            Event::Loaded => { let id = h.id.clone(); log(&format!("{key}: {id} läuft")); h.loaded = true; h.tries = 0; let paused = h.paused; self.pause_view(&key, paused, true); self.greet(&key); if self.hosts.values().all(|h| h.loaded) && !self.retired.is_empty() { self.timer(T::Retire, 700); } }
+            Event::Failed(t) => { h.tries += 1; let again = h.tries < 4; error(&format!("{key}: {t} (Versuch {})", h.tries)); if again { let old = self.hosts.remove(&key).unwrap(); let n = old.tries; Self::close(old); std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_secs(2)); post(move |a| { a.sync(false); if let Some(h) = a.hosts.get_mut(&key) { h.tries = n; } }); }); } }
         }
     }
     /// Was ein frisch geladenes Wallpaper wissen muss
@@ -204,7 +205,7 @@ impl App {
     fn pause_view(&mut self, key: &str, p: bool, force: bool) { if let Some(h) = self.hosts.get_mut(key) { if h.paused == p && !force { return; } h.paused = p; match &h.view { Some(View::Native(s)) => s.send(Msg::Pause(p)), Some(View::Web(v)) => v.run(&format!("window.AsciiLive&&AsciiLive.setPaused&&AsciiLive.setPaused({p})")), None => {} } } }
     fn update_pause(&mut self) { let all = desktop::monitors(); for k in self.hosts.keys().cloned().collect::<Vec<_>>() { let hid = if k == SPAN { all.iter().all(|m| self.hidden.contains(&m.key)) } else { self.hidden.contains(&k) }; let p = self.s.b("paused") || hid; self.pause_view(&k, p, false); } self.feeds(); }
     fn watch(&mut self) {
-        let hid = desktop::hidden(&desktop::monitors(), self.s.b("pauseOnFullscreen"), self.s.b("pauseWhenCovered"), self.s.b("pauseOnBattery")); if hid != self.hidden { self.hidden = hid; self.update_pause(); self.status(); }
+        let hid = desktop::hidden(&desktop::monitors(), self.s.b("pauseOnFullscreen"), self.s.b("pauseWhenCovered"), self.s.b("pauseOnBattery")); if hid != self.hidden { debug(|| format!("verdeckt: {hid:?}")); self.hidden = hid; self.update_pause(); self.status(); }
         if !self.windowed() && !self.busy && (self.hosts.values().any(|h| h.place.as_ref().is_some_and(|p| !desktop::attached(h.hwnd, p))) || (self.warned && self.hosts.is_empty())) { self.busy = true; self.sync(false); self.busy = false; }
     }
     pub fn browser_gone(&mut self) { if let Some((h, _)) = self.gallery.take() { unsafe { let _ = DestroyWindow(h); } } for k in self.hosts.iter().filter(|h| matches!(h.1.view, Some(View::Web(_)))).map(|h| h.0.clone()).collect::<Vec<_>>() { if let Some(h) = self.hosts.remove(&k) { Self::close(h); } } self.timer(T::Display, 1500); }
@@ -300,7 +301,7 @@ impl App {
         match k {
             "autostart" => { if let Err(e) = sys::set_autostart(b(false)) { self.toast(&(t("autostartFailed") + &e)); } return; } "pauseOnFullscreen" | "pauseWhenCovered" | "pauseOnBattery" | "checkUpdates" => self.s.set(k, b(true)),
             "performance" | "colorTheme" | "pet" => { self.s.set(k, s("")); self.s.save(); self.sync(false); return; } "theme" => self.s.set(k, s("system")), "language" => { self.s.set(k, s("auto")); texts::set(self.s.s("language"), &sys::language()); self.s.save(); self.state(None); self.sync(false); return; }
-            "embedMode" => { self.s.set(k, match s("auto").as_str() { "classic" => "Classic", "raised" => "Raised", "raisedLayered" => "RaisedLayered", "window" => "Window", _ => "Auto" }); self.s.save(); self.sync(true); return; }
+            "debugLog" => { self.s.set(k, b(false)); support::set_detail(self.s.b(k)); } "embedMode" => { self.s.set(k, match s("auto").as_str() { "classic" => "Classic", "raised" => "Raised", "raisedLayered" => "RaisedLayered", "window" => "Window", _ => "Auto" }); self.s.save(); self.sync(true); return; }
             "hotkeysEnabled" => { self.s.set(k, b(true)); self.s.save(); self.apply_hotkeys(false); self.post_hotkeys(); return; } "lockScreenAuto" => { self.s.set(k, b(false)); self.s.save(); self.schedule_lock(); return; }
             "depth" => { let d = v.as_f64().or(v.as_str().and_then(|x| x.parse().ok())).unwrap_or(0.0).clamp(0.0, 1.5); self.s.set(k, d); self.s.save(); self.sync(false); return; } "weatherAll" => { self.s.set(k, b(false)); self.s.save(); self.sync(false); self.locate(false); self.update_weather(true); return; } "weatherAuto" => { self.s.set(k, b(false)); self.s.save(); self.locate(true); self.update_weather(true); return; }
             "weatherCity" => { self.s.set(k, s("").trim().chars().take(80).collect::<String>()); self.s.save(); self.update_weather(true); return; } "focus" => self.set_focus(v.clone()), "focusWork" | "focusRest" => self.s.set(k, (v.as_f64().or(v.as_str().and_then(|x| x.parse().ok())).unwrap_or(25.0) as i64).clamp(1, 180)),
@@ -324,7 +325,7 @@ impl App {
         if self.gallery.is_none() { return; } let list: Vec<Value> = self.lib.iter().map(|w| json!({ "id": w.id, "source": w.source, "url": w.url, "manifest": w.manifest, "values": self.s.values(&w.id) })).collect(); let mut st = Map::new();
         for k in ["pauseOnFullscreen", "pauseWhenCovered", "pauseOnBattery", "performance", "language", "theme", "checkUpdates", "hotkeysEnabled", "lockScreenAuto", "colorTheme", "pet", "weatherAll", "weatherAuto", "weatherCity", "focus", "focusWork", "focusRest", "userNetwork", "saverWallpaper"] { st.insert(k.into(), self.s.get(k).clone()); }
         let e = self.s.s("embedMode"); st.insert("embedMode".into(), (e[..e.len().min(1)].to_lowercase() + e.get(1..).unwrap_or("")).into()); st.insert("depth".into(), format!("{}", self.s.n("depth")).into()); st.insert("autostart".into(), sys::autostart().into()); st.insert("saverOn".into(), false.into()); st.insert("saverMinutes".into(), "5".into());
-        let mut pl = self.s.get("playlist").clone(); pl["items"] = self.items().into(); self.post_gallery(json!({ "type": "state", "wallpapers": list, "monitors": self.monitor_list(), "paused": self.s.b("paused"), "span": self.s.b("span"), "select": select, "version": env!("CARGO_PKG_VERSION"), "lang": texts::lang(), "settings": st, "store": false, "accent": sys::accent(), "loc": self.location(), "dayNight": self.s.get("dayNight"), "hotkeys": self.s.get("hotkeys"), "hotkeyStatus": self.hotkey_ok, "playlist": pl }));
+        let mut pl = self.s.get("playlist").clone(); pl["items"] = self.items().into(); self.post_gallery(json!({ "type": "state", "wallpapers": list, "monitors": self.monitor_list(), "paused": self.s.b("paused"), "span": self.s.b("span"), "select": select, "version": env!("CARGO_PKG_VERSION"), "lang": texts::lang(), "settings": st, "store": false, "accent": sys::accent(), "loc": self.location(), "dayNight": self.s.get("dayNight"), "hotkeys": self.s.get("hotkeys"), "hotkeyStatus": self.hotkey_ok, "playlist": pl, "support": { "on": support::detail(), "title": t("support"), "log": t("debugLog"), "logSub": t("debugLogSub"), "file": t("supportFile"), "fileSub": t("supportFileSub"), "open": t("openLogs") } }));
     }
     pub fn show_gallery(&mut self) { unsafe {
         if self.exiting { return; } if let Some((h, _)) = &self.gallery { if IsIconic(*h).as_bool() { let _ = ShowWindow(*h, SW_RESTORE); } let _ = SetForegroundWindow(*h); return; }
@@ -333,7 +334,7 @@ impl App {
         let g = Web::open(win, Kind::Gallery, &format!("https://{}/gallery.html", web::UI), |m, f| post(move |a| a.command(&m, f)), || {}); self.gallery = Some((win, g));
     } }
     fn command(&mut self, m: &str, files: Vec<String>) {
-        let Ok(m) = serde_json::from_str::<Value>(m) else { return }; let s = |k: &str| m[k].as_str().unwrap_or("").to_string(); let (id, mon) = (s("id"), s("monitor"));
+        let Ok(m) = serde_json::from_str::<Value>(m) else { return }; debug(|| format!("Galerie: {} {} {} {}", m["cmd"], m["id"].as_str().unwrap_or(""), m["monitor"].as_str().unwrap_or(""), if m["cmd"] == "setting" { let k = m["key"].as_str().unwrap_or(""); if k == "weatherCity" { k.into() } else { format!("{k}={}", m["value"]) } } else { String::new() })); let s = |k: &str| m[k].as_str().unwrap_or("").to_string(); let (id, mon) = (s("id"), s("monitor"));
         match m["cmd"].as_str().unwrap_or("") {
             "init" => self.state(None), "apply" => self.apply(&id, Some(m["values"].clone()), &mon), "values" => self.set_values(&id, m["values"].clone()), "stop" => self.stop_wall(&mon), "titlebar" => { if let Some((h, _)) = &self.gallery { titlebar(*h, m["dark"].as_bool().unwrap_or(true)); } }
             "pause" => self.set_paused(m["value"] == true), "setting" => self.setting(&s("key"), &m["value"]), "rescan" => self.rescan(None), "checkUpdates" => self.check_updates(true), "playlist" => self.set_playlist(&m["playlist"]), "playlistStep" => self.step(m["dir"].as_i64().unwrap_or(1), false), "dayNight" => self.set_day_night(&m["dayNight"]), "pomodoro" => self.pomodoro(m["action"] == "reset"),
@@ -341,7 +342,7 @@ impl App {
             "hotkey" => { self.s.group("hotkeys").insert(s("action"), s("combo").into()); self.s.save(); self.apply_hotkeys(false); self.post_hotkeys(); } "hotkeyRecord" => { let on = m["on"] == true; self.apply_hotkeys(on); if !on { self.post_hotkeys(); } } "hotkeysReset" => { self.s.set("hotkeys", settings::default_hotkeys()); self.s.save(); self.apply_hotkeys(false); self.post_hotkeys(); }
             "perf" => { if m["on"] == true { self.perf.read(); self.timer(T::Perf, 1000); } else { self.stop_timer(T::Perf); } } "community" => open(&format!("https://samet04.github.io/AsciiLive/{}community/", if texts::lang() == "de" { "de/" } else { "" })), "communityInstall" => self.install(id, s("name")), "lockscreen" => self.lock_screen(true), "saverTest" | "importVideo" => self.toast(&t("notYet")), "importCancel" => {}
             "importPhoto" => { let f = pick(&t("pickPhotos"), &format!("{}\0*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp\0{}\0*.*\0\0", t("images"), t("allFiles"))); self.import(f); } "importFiles" => self.import(files), "delete" => self.delete(&id),
-            "exportLayout" => { if let Some(p) = save_as(&t("exportTitle"), &s("name"), "asciilive", &t("layoutFiles")) { match std::fs::write(p, s("json")) { Ok(()) => self.toast(&t("exported")), Err(e) => self.toast(&(t("exportFailed") + &e.to_string())) } } } "clip" => self.clip(&m), _ => {}
+            "supportFile" => self.support_file(), "openLogs" => open(&self.dirs.data.join("logs").to_string_lossy()), "exportLayout" => { if let Some(p) = save_as(&t("exportTitle"), &s("name"), "asciilive", &t("layoutFiles")) { match std::fs::write(p, s("json")) { Ok(()) => self.toast(&t("exported")), Err(e) => self.toast(&(t("exportFailed") + &e.to_string())) } } } "clip" => self.clip(&m), _ => {}
         }
     }
     fn rescan(&mut self, select: Option<&str>) { self.lib = library::scan(&self.dirs); self.state(select); self.sync(false); }
@@ -362,6 +363,17 @@ impl App {
         if self.checking { return; } self.checking = true; std::thread::spawn(move || { let r = sys::json_get("https://api.github.com/repos/samet04/AsciiLive/releases/latest"); post(move |a| { a.checking = false; let own = env!("CARGO_PKG_VERSION"); let num = |v: &str| v.trim_start_matches('v').split(['-', '+']).next().unwrap_or("").split('.').map(|n| n.parse::<u32>().unwrap_or(0)).collect::<Vec<_>>(); match r { Err(e) => { log(&format!("Update: {e}")); if manual { a.notify(&t("updateFailed")); } } Ok(j) => { let tag = j["tag_name"].as_str().unwrap_or(""); if num(tag) <= num(own) { if manual { a.notify(&t1("upToDate", own)); } return; } if !manual && a.s.get("skippedVersion") == tag { return; } if message(&t("updateText").replace("{0}", tag.trim_start_matches('v')).replace("{1}", own), MB_YESNO | MB_ICONINFORMATION) == IDYES { open(&format!("{REPO}/releases/latest")); } else { a.s.set("skippedVersion", tag); a.s.save(); } } } }); });
     }
 
+    // ================================================================== Hilfe bei Problemen
+    /// Was man über den Rechner wissen muss, um einen Fehler zu verstehen
+    fn facts(&self) -> String {
+        let mut o = vec![format!("ascii live {} (Rust)", env!("CARGO_PKG_VERSION")), sys::describe(), format!("Grafik: {}", engine::egl().map_or_else(|e| format!("FEHLER {e}"), |e| e.info.clone())), format!("WebView2: {}", web::version())];
+        for m in desktop::monitors() { o.push(format!("Monitor {}: {}x{} bei {},{} | Arbeitsfläche {}x{} | {} % {}", m.key, m.area.w, m.area.h, m.area.x, m.area.y, m.work.w, m.work.h, (m.dpi * 100.0).round(), if m.primary { "| Haupt" } else { "" })); } o.push(format!("Platz hinter den Symbolen: {}", desktop::describe())); o.join("\n")
+    }
+    pub fn support_text(&mut self) -> String { let p = self.perf.read(); let own = self.lib.iter().filter(|w| w.source != "builtin").count(); format!("{}\nZeit: {} UTC\nVerbrauch: {:.0} MB privat (davon wir {:.0}), {} Prozesse\n{}\nPausiert: {} | verdeckt: {:?}\nBibliothek: {} Wallpaper, davon {own} eigene oder geladene\nTastenkürzel: {}\n\nEinstellungen:\n{}", self.facts(), support::stamp(now_ms() as u128), p.2, p.3, p.4, self.report(), self.s.b("paused"), self.hidden, self.lib.len(), Value::Object(self.hotkey_ok.clone()), serde_json::to_string_pretty(&support::settings(self.s.all())).unwrap_or_default()) }
+    fn support_file(&mut self) { let f = folder(&FOLDERID_Desktop).join(format!("AsciiLive-Support-{}.txt", support::stamp(now_ms() as u128)[..16].replace([' ', ':'], "-"))); let text = self.support_text(); match support::write_file(&f, &text) { Ok(()) => { let a = wide(&format!("/select,\"{}\"", f.display())); unsafe { ShellExecuteW(None, w!("open"), w!("explorer.exe"), PCWSTR(a.as_ptr()), None, SW_SHOWNORMAL); } self.notify(&t("supportDone")); } Err(e) => { error(&format!("Support-Datei: {e}")); self.notify(&(t("exportFailed") + &e.to_string())); } } }
+    /// Alle 20 Sekunden ein Lebenszeichen mit Messwerten, nur im Debug-Protokoll
+    fn heartbeat(&mut self) { if !support::detail() { return; } let p = self.perf.read(); let r = self.report(); debug(|| format!("Verbrauch: {:.1} % Prozessor gesamt (wir {:.1}), {:.0} MB (wir {:.0}), {} Prozesse | {r}", p.0, p.1, p.2, p.3, p.4)); for (k, s) in self.scenes() { let (tx, rx) = std::sync::mpsc::channel(); s.send(Msg::Stats(tx)); let k = k.clone(); std::thread::spawn(move || if let Ok(s) = rx.recv_timeout(std::time::Duration::from_secs(5)) { debug(|| format!("{k}: {} Bilder, im Schnitt {:.1} ms (Skript {:.1}), JS {:.0} MB, erstes Bild nach {:.0} ms", s.frames, s.busy_ms / s.frames.max(1) as f64, s.js_ms / s.frames.max(1) as f64, s.heap_mb, s.first_ms)); }); } }
+
     // ================================================================== Symbol und Menü
     fn tray(&self, what: NOTIFY_ICON_MESSAGE) { unsafe { let mut n = self.icon(); n.uFlags = NIF_ICON | NIF_MESSAGE | NIF_TIP; n.uCallbackMessage = WM_TRAY; let i = GetModuleHandleW(None).unwrap_or_default(); n.hIcon = LoadIconW(Some(i.into()), PCWSTR(1 as *const u16)).unwrap_or_default(); for (a, b) in n.szTip.iter_mut().zip(wide("ascii live")) { *a = b; } let _ = Shell_NotifyIconW(what, &n); } }
     fn icon(&self) -> NOTIFYICONDATAW { NOTIFYICONDATAW { cbSize: size_of::<NOTIFYICONDATAW>() as u32, hWnd: self.main, uID: 1, ..Default::default() } }
@@ -375,7 +387,8 @@ impl App {
         let f = !self.s.get("focus").is_null(); add(menu, &mut acts, &t(if f { "focusStop" } else { "focusStart" }), any || f, false, move |a| { let v = if f { Value::Null } else { json!({ "start": now_ms(), "work": a.s.n("focusWork"), "rest": a.s.n("focusRest") }) }; a.set_focus(v); a.s.save(); a.state(None); });
         let lang = texts::lang(); let mut names: Vec<(String, String)> = self.lib.iter().map(|w| (w.name(&lang), w.id.clone())).collect(); names.sort_by_key(|n| n.0.to_lowercase()); let mut groups = if ms.len() <= 1 { vec![(t("wallpaper"), "all".to_string())] } else { vec![(t("allMonitors"), "all".into()), (t("spanMonitors"), "span".into())] }; if ms.len() > 1 { for (i, m) in ms.iter().enumerate() { groups.push((t1("monitor", &(i + 1).to_string()) + &if m.primary { format!(" ({})", t("primary")) } else { String::new() }, m.key.clone())); } }
         for (label, key) in groups { let Ok(sub) = CreatePopupMenu() else { continue }; let span = self.s.b("span"); let cur = match key.as_str() { "span" => span.then(|| self.wanted(SPAN)).flatten(), "all" => (!span).then(|| self.wanted(SPAN)).flatten(), k => (!span).then(|| self.s.wallpaper(k)).flatten() }; for (n, id) in &names { let (i, k) = (id.clone(), key.clone()); add(sub, &mut acts, n, true, cur.as_ref() == Some(id), move |a| a.apply(&i, None, &k)); } let _ = AppendMenuW(sub, MF_SEPARATOR, 0, None); let k = key.clone(); add(sub, &mut acts, &t("off"), true, cur.is_none(), move |a| a.stop_wall(&k)); let _ = AppendMenuW(menu, MF_POPUP, sub.0 as usize, PCWSTR(wide(&label).as_ptr())); }
-        add(menu, &mut acts, &(t("setLockScreen") + &hk(self, "lockscreen")), !self.hosts.is_empty(), false, |a| a.lock_screen(true)); add(menu, &mut acts, &t("reembed"), true, false, |a| a.sync(true)); add(menu, &mut acts, &t("checkUpdates"), true, false, |a| a.check_updates(true)); let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None); add(menu, &mut acts, &t("exit"), true, false, |a| a.exit());
+        add(menu, &mut acts, &(t("setLockScreen") + &hk(self, "lockscreen")), !self.hosts.is_empty(), false, |a| a.lock_screen(true)); add(menu, &mut acts, &t("reembed"), true, false, |a| a.sync(true)); add(menu, &mut acts, &t("checkUpdates"), true, false, |a| a.check_updates(true)); if let Ok(sub) = CreatePopupMenu() { let d = support::detail(); add(sub, &mut acts, &t("debugLog"), true, d, move |a| { a.setting("debugLog", &(!d).into()); a.state(None); }); add(sub, &mut acts, &t("supportFile"), true, false, |a| a.support_file()); add(sub, &mut acts, &t("openLogs"), true, false, |a| open(&a.dirs.data.join("logs").to_string_lossy())); let _ = AppendMenuW(menu, MF_POPUP, sub.0 as usize, PCWSTR(wide(&t("support")).as_ptr())); }
+        let _ = AppendMenuW(menu, MF_SEPARATOR, 0, None); add(menu, &mut acts, &t("exit"), true, false, |a| a.exit());
         let mut p = POINT::default(); let _ = GetCursorPos(&mut p); let _ = SetForegroundWindow(self.main); let n = TrackPopupMenu(menu, TPM_RETURNCMD | TPM_RIGHTBUTTON, p.x, p.y, None, self.main, None); let _ = DestroyMenu(menu); if n.0 > 0 { acts.swap_remove(n.0 as usize - 1)(self); }
     } }
     /// Für die Tests: Was läuft gerade?
