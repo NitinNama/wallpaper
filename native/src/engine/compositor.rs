@@ -90,14 +90,14 @@ impl World {
     pub fn dirty(&self, l: &[Layer]) -> bool { l.iter().any(|q| match q.kind { 0 => self.canvases.get(&q.id).is_some_and(|c| c.c.changed), 1 => self.gls.get(&q.id).is_some_and(|c| c.drawn), _ => false }) }
 
     /// Seite zusammensetzen. `into`: Nummer der zweiten Szene, 0 = Fenster. `dpr`: Bildpunkte pro CSS-Punkt. Rückgabe: Das Fenster hat ein neues Bild.
-    pub fn compose(&mut self, layers: &[Layer], bg: u32, css: (f32, f32), size: (i32, i32), dpr: f32, into: i32) -> bool {
+    pub fn compose(&mut self, layers: &[Layer], bg: u32, css: (f32, f32), size: (i32, i32), dpr: f32, into: i32, own: &[i32]) -> bool {
         let gl = &self.egl.gl; let start = base(layers, css.0, css.1);
         let hidden: Vec<i32> = layers[..start.unwrap_or(0)].iter().filter(|q| q.kind == 1).map(|q| q.id).collect();
         // Die Szene hat direkt ins Fenster gezeichnet: Ohne neues Bild von ihr gibt es nichts, worauf man die anderen Ebenen legen könnte.
         let direct = start.and_then(|i| self.gls.get(&layers[i].id)).is_some_and(|c| c.target == Target::Window);
         let mut wait = false;
         if direct && into == 0 { let c = self.gls.get_mut(&layers[start.unwrap()].id).unwrap(); if !c.drawn { c.aim(Target::Own); wait = true; } }
-        for (id, c) in self.gls.iter_mut() { if c.target == Target::Window && !start.is_some_and(|i| layers[i].id == *id) { c.aim(Target::Own); wait |= c.drawn; } else if c.target == Target::Hidden && layers.iter().any(|q| q.kind == 1 && q.id == *id) && !hidden.contains(id) { c.aim(Target::Own); } }
+        for (id, c) in self.gls.iter_mut().filter(|g| own.contains(g.0)) { if c.target == Target::Window && !start.is_some_and(|i| layers[i].id == *id) { c.aim(Target::Own); wait |= c.drawn; } else if c.target == Target::Hidden && layers.iter().any(|q| q.kind == 1 && q.id == *id) && !hidden.contains(id) { c.aim(Target::Own); } }
         if wait { return false; }
         unsafe { (gl.Flush)(); }
         let surface = if into == 0 { self.window.unwrap_or(self.dummy) } else { self.dummy };

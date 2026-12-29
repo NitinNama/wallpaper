@@ -93,6 +93,9 @@ impl Perf { pub fn read(&mut self) -> (f64, f64, f64, f64, usize) { unsafe {
 // ------------------------------------------------------------------ Registrierung
 fn reg(path: PCWSTR, name: PCWSTR, kind: REG_ROUTINE_FLAGS) -> Option<Vec<u8>> { unsafe { let mut n = 0; if RegGetValueW(HKEY_CURRENT_USER, path, name, kind, None, None, Some(&mut n)).is_err() { return None; } let mut b = vec![0u8; n as usize]; RegGetValueW(HKEY_CURRENT_USER, path, name, kind, None, Some(b.as_mut_ptr() as *mut _), Some(&mut n)).is_ok().then_some(b) } }
 fn dword(path: PCWSTR, name: PCWSTR) -> Option<u32> { reg(path, name, RRF_RT_REG_DWORD).map(|b| u32::from_ne_bytes(b[..4].try_into().unwrap())) }
+const DESK: PCWSTR = w!("Control Panel\\Desktop");
+pub fn desktop_value(n: &str) -> Option<String> { reg(DESK, PCWSTR(wide(n).as_ptr()), RRF_RT_REG_SZ).map(|b| String::from_utf16_lossy(&b.chunks_exact(2).map(|c| u16::from_ne_bytes([c[0], c[1]])).take_while(|c| *c != 0).collect::<Vec<_>>())) }
+pub fn set_desktop_value(n: &str, v: Option<&str>) { unsafe { let n = wide(n); match v { Some(v) => { let v = wide(v); let _ = RegSetKeyValueW(HKEY_CURRENT_USER, DESK, PCWSTR(n.as_ptr()), REG_SZ.0, Some(v.as_ptr() as *const _), (v.len() * 2) as u32); } None => { let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, DESK, PCWSTR(n.as_ptr())); } } } }
 const RUN: PCWSTR = w!("Software\\Microsoft\\Windows\\CurrentVersion\\Run");
 pub fn autostart() -> bool { reg(RUN, w!("AsciiLive"), RRF_RT_REG_SZ).is_some() }
 pub fn set_autostart(on: bool) -> Result<(), String> { unsafe { if on { let v = wide(&format!("\"{}\" --tray", std::env::current_exe().map_err(|e| e.to_string())?.display())); RegSetKeyValueW(HKEY_CURRENT_USER, RUN, w!("AsciiLive"), REG_SZ.0, Some(v.as_ptr() as *const _), (v.len() * 2) as u32).ok().map_err(|e| e.message()) } else { let _ = RegDeleteKeyValueW(HKEY_CURRENT_USER, RUN, w!("AsciiLive")); Ok(()) } } }

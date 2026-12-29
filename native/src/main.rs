@@ -37,6 +37,7 @@ fn render(id: String) {
         let a = st(&s); let c0 = cpu(); let t0 = threads(); std::thread::sleep(std::time::Duration::from_secs_f64(secs)); let b = st(&s); let n = (b.frames - a.frames).max(1) as f64;
         println!("{id}: {:.1} Bilder/s, {:.2} ms pro Bild (Skript {:.2}), Prozessor {:.0} %, JS-Speicher {:.0} MB, erstes Bild {:.0} ms", n / secs, (b.busy_ms - a.busy_ms) / n, (b.js_ms - a.js_ms) / n, (cpu() - c0) / secs * 100.0, b.heap_mb, b.first_ms); println!("    {}  {}", mem(), threads().iter().map(|(k, v)| format!("{k} {:.0} %", (v - t0.get(k).unwrap_or(&0.0)) / secs * 100.0)).collect::<Vec<_>>().join(", "));
         if let Some(f) = arg("--png") { let (a, r) = channel(); s.send(Msg::Shot(a)); if let Ok((w, h, d)) = r.recv() { let f = f.replace("{}", id); image::save_buffer(&f, &d, w as u32, h as u32, image::ColorType::Rgba8).unwrap(); } }
+        if let Some(f) = arg("--fenster") { let (a, r) = channel(); s.send(Msg::Window(a)); if let Ok(d) = r.recv() { image::save_buffer(f.replace("{}", id), &d, size.0 as u32, size.1 as u32, image::ColorType::Rgba8).unwrap(); } }
         s.stop();
     }
 }

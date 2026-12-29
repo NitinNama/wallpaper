@@ -1,6 +1,7 @@
 //! Herz der Windows-App: Infobereich, ein Wallpaper pro Monitor, Galerie, Einstellungen. Spricht mit der Galerie dieselben Nachrichten wie die .NET-App.
 pub mod desktop;
 mod importer;
+mod saver;
 mod selftest;
 pub mod sys;
 mod web;
@@ -107,7 +108,7 @@ pub fn dirs() -> Dirs {
 }
 
 pub fn run() { unsafe {
-    let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED);
+    let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED); if saver::handle_args() { return; }
     let dirs = dirs(); let _ = std::fs::create_dir_all(&dirs.data); let _ = std::fs::create_dir_all(&dirs.cache); 
     let test = args("--data").is_some(); let name = |n: &str| wide(&format!("AsciiLive.{n}{}", if test { ".Test" } else { "" }));
     // Läuft diese Fassung schon, zeigt sie ihre Galerie. Läuft noch die .NET-App, wird sie gebeten, sich zu beenden.
@@ -128,7 +129,7 @@ impl App {
     fn start(&mut self) {
         match engine::egl() { Ok(e) => log(&format!("ascii live {} | {}", env!("CARGO_PKG_VERSION"), e.info)), Err(e) => { error(&e); message(&(t("noGraphics") + &e), MB_ICONERROR); } }
         for l in self.facts().lines() { log(l); }
-        self.tray(NIM_ADD); self.apply_hotkeys(false); self.timer(T::Watch, 1000); self.timer(T::Minute, 20000);
+        if !self.test { saver::refresh(); } self.tray(NIM_ADD); self.apply_hotkeys(false); self.timer(T::Watch, 1000); self.timer(T::Minute, 20000);
         let p = self.s.get("playlist").clone(); if p["enabled"] == true && p["interval"].as_i64().unwrap_or(0) <= 0 && self.items().len() > 1 { self.step(1, true); }
         self.restart_playlist(); self.day_night(false, false); self.sync(false); self.locate(false); let f = self.s.get("focus").clone(); self.set_focus(f); self.update_weather(false); if self.s.b("checkUpdates") && !self.test { self.timer(T::Update, 15000); }
         if self.s.first || !std::env::args().any(|a| a == "--tray") { self.show_gallery(); } if self.s.first { self.s.save(); }
@@ -305,7 +306,7 @@ impl App {
             "hotkeysEnabled" => { self.s.set(k, b(true)); self.s.save(); self.apply_hotkeys(false); self.post_hotkeys(); return; } "lockScreenAuto" => { self.s.set(k, b(false)); self.s.save(); self.schedule_lock(); return; }
             "depth" => { let d = v.as_f64().or(v.as_str().and_then(|x| x.parse().ok())).unwrap_or(0.0).clamp(0.0, 1.5); self.s.set(k, d); self.s.save(); self.sync(false); return; } "weatherAll" => { self.s.set(k, b(false)); self.s.save(); self.sync(false); self.locate(false); self.update_weather(true); return; } "weatherAuto" => { self.s.set(k, b(false)); self.s.save(); self.locate(true); self.update_weather(true); return; }
             "weatherCity" => { self.s.set(k, s("").trim().chars().take(80).collect::<String>()); self.s.save(); self.update_weather(true); return; } "focus" => self.set_focus(v.clone()), "focusWork" | "focusRest" => self.s.set(k, (v.as_f64().or(v.as_str().and_then(|x| x.parse().ok())).unwrap_or(25.0) as i64).clamp(1, 180)),
-            "userNetwork" => { self.s.set(k, b(false)); self.s.save(); self.browser_gone(); return; } "saverOn" | "saverMinutes" | "saverWallpaper" => { self.toast(&t("notYet")); return; } _ => return,
+            "userNetwork" => { self.s.set(k, b(false)); self.s.save(); self.browser_gone(); return; } "saverOn" => { saver::set(b(false), saver::minutes()); return; } "saverMinutes" => { saver::set(true, v.as_f64().or(v.as_str().and_then(|x| x.parse().ok())).unwrap_or(10.0) as u32); return; } "saverWallpaper" => self.s.set(k, s("")), _ => return,
         }
         self.s.save();
     }
@@ -324,8 +325,8 @@ impl App {
     fn state(&self, select: Option<&str>) {
         if self.gallery.is_none() { return; } let list: Vec<Value> = self.lib.iter().map(|w| json!({ "id": w.id, "source": w.source, "url": w.url, "manifest": w.manifest, "values": self.s.values(&w.id) })).collect(); let mut st = Map::new();
         for k in ["pauseOnFullscreen", "pauseWhenCovered", "pauseOnBattery", "performance", "language", "theme", "checkUpdates", "hotkeysEnabled", "lockScreenAuto", "colorTheme", "pet", "weatherAll", "weatherAuto", "weatherCity", "focus", "focusWork", "focusRest", "userNetwork", "saverWallpaper"] { st.insert(k.into(), self.s.get(k).clone()); }
-        let e = self.s.s("embedMode"); st.insert("embedMode".into(), (e[..e.len().min(1)].to_lowercase() + e.get(1..).unwrap_or("")).into()); st.insert("depth".into(), format!("{}", self.s.n("depth")).into()); st.insert("autostart".into(), sys::autostart().into()); st.insert("saverOn".into(), false.into()); st.insert("saverMinutes".into(), "5".into());
-        let mut pl = self.s.get("playlist").clone(); pl["items"] = self.items().into(); self.post_gallery(json!({ "type": "state", "wallpapers": list, "monitors": self.monitor_list(), "paused": self.s.b("paused"), "span": self.s.b("span"), "select": select, "version": env!("CARGO_PKG_VERSION"), "lang": texts::lang(), "settings": st, "store": false, "accent": sys::accent(), "loc": self.location(), "dayNight": self.s.get("dayNight"), "hotkeys": self.s.get("hotkeys"), "hotkeyStatus": self.hotkey_ok, "playlist": pl, "support": { "on": support::detail(), "title": t("support"), "log": t("debugLog"), "logSub": t("debugLogSub"), "file": t("supportFile"), "fileSub": t("supportFileSub"), "open": t("openLogs") } }));
+        let e = self.s.s("embedMode"); st.insert("embedMode".into(), (e[..e.len().min(1)].to_lowercase() + e.get(1..).unwrap_or("")).into()); st.insert("depth".into(), format!("{}", self.s.n("depth")).into()); st.insert("autostart".into(), sys::autostart().into()); st.insert("saverOn".into(), saver::enabled().into()); st.insert("saverMinutes".into(), saver::minutes().to_string().into());
+        let mut pl = self.s.get("playlist").clone(); pl["items"] = self.items().into(); self.post_gallery(json!({ "type": "state", "wallpapers": list, "monitors": self.monitor_list(), "paused": self.s.b("paused"), "span": self.s.b("span"), "select": select, "version": env!("CARGO_PKG_VERSION"), "lang": texts::lang(), "settings": st, "store": false, "accent": sys::accent(), "loc": self.location(), "dayNight": self.s.get("dayNight"), "hotkeys": self.s.get("hotkeys"), "hotkeyStatus": self.hotkey_ok, "playlist": pl, "support": { "on": support::detail(), "title": t("support"), "log": t("debugLog"), "logSub": t("debugLogSub"), "file": t("supportFile"), "fileSub": t("supportFileSub"), "open": t("show"), "make": t("make") } }));
     }
     pub fn show_gallery(&mut self) { unsafe {
         if self.exiting { return; } if let Some((h, _)) = &self.gallery { if IsIconic(*h).as_bool() { let _ = ShowWindow(*h, SW_RESTORE); } let _ = SetForegroundWindow(*h); return; }
@@ -340,7 +341,7 @@ impl App {
             "pause" => self.set_paused(m["value"] == true), "setting" => self.setting(&s("key"), &m["value"]), "rescan" => self.rescan(None), "checkUpdates" => self.check_updates(true), "playlist" => self.set_playlist(&m["playlist"]), "playlistStep" => self.step(m["dir"].as_i64().unwrap_or(1), false), "dayNight" => self.set_day_night(&m["dayNight"]), "pomodoro" => self.pomodoro(m["action"] == "reset"),
             "openFolder" => { let p = match s("target").as_str() { "user" => Some(self.dirs.user.clone()), "clips" => Some(folder(&FOLDERID_Videos).join("AsciiLive")), t => self.find(t).map(|w| w.folder.clone()) }; if let Some(p) = p.filter(|p| p.exists()) { open(&p.to_string_lossy()); } }
             "hotkey" => { self.s.group("hotkeys").insert(s("action"), s("combo").into()); self.s.save(); self.apply_hotkeys(false); self.post_hotkeys(); } "hotkeyRecord" => { let on = m["on"] == true; self.apply_hotkeys(on); if !on { self.post_hotkeys(); } } "hotkeysReset" => { self.s.set("hotkeys", settings::default_hotkeys()); self.s.save(); self.apply_hotkeys(false); self.post_hotkeys(); }
-            "perf" => { if m["on"] == true { self.perf.read(); self.timer(T::Perf, 1000); } else { self.stop_timer(T::Perf); } } "community" => open(&format!("https://samet04.github.io/AsciiLive/{}community/", if texts::lang() == "de" { "de/" } else { "" })), "communityInstall" => self.install(id, s("name")), "lockscreen" => self.lock_screen(true), "saverTest" | "importVideo" => self.toast(&t("notYet")), "importCancel" => {}
+            "perf" => { if m["on"] == true { self.perf.read(); self.timer(T::Perf, 1000); } else { self.stop_timer(T::Perf); } } "community" => open(&format!("https://samet04.github.io/AsciiLive/{}community/", if texts::lang() == "de" { "de/" } else { "" })), "communityInstall" => self.install(id, s("name")), "lockscreen" => self.lock_screen(true), "saverTest" => saver::test(), "importVideo" => self.toast(&t("notYet")), "importCancel" => {}
             "importPhoto" => { let f = pick(&t("pickPhotos"), &format!("{}\0*.jpg;*.jpeg;*.png;*.bmp;*.gif;*.webp\0{}\0*.*\0\0", t("images"), t("allFiles"))); self.import(f); } "importFiles" => self.import(files), "delete" => self.delete(&id),
             "supportFile" => self.support_file(), "openLogs" => open(&self.dirs.data.join("logs").to_string_lossy()), "exportLayout" => { if let Some(p) = save_as(&t("exportTitle"), &s("name"), "asciilive", &t("layoutFiles")) { match std::fs::write(p, s("json")) { Ok(()) => self.toast(&t("exported")), Err(e) => self.toast(&(t("exportFailed") + &e.to_string())) } } } "clip" => self.clip(&m), _ => {}
         }

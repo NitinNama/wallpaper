@@ -17,7 +17,7 @@ const SHIM: &str = include_str!("shim.js");
 /// Nur diese Server darf eine Szene ansprechen: Wetter und die Seite des Projekts
 const HOSTS: &[&str] = &["api.open-meteo.com", "geocoding-api.open-meteo.com", "samet04.github.io"];
 
-pub enum Msg { Host(String), Pause(bool), Size(i32, i32, f32), Go(String), Net(i32, i32, i32, Vec<u8>), Shot(Sender<(i32, i32, Vec<u8>)>), Eval(String, Sender<String>), Stats(Sender<Stats>), Quit }
+pub enum Msg { Host(String), Pause(bool), Size(i32, i32, f32), Go(String), Net(i32, i32, i32, Vec<u8>), Shot(Sender<(i32, i32, Vec<u8>)>), Eval(String, Sender<String>), Window(Sender<Vec<u8>>), Stats(Sender<Stats>), Quit }
 #[derive(Default, Clone, Debug)]
 pub struct Stats { pub frames: u64, pub busy_ms: f64, pub js_ms: f64, pub heap_mb: f64, pub first_ms: f64 }
 pub enum Event { Loaded, Failed(String), Log(i32, String), Post(String) }
@@ -161,6 +161,7 @@ impl Engine {
             Msg::Go(u) => self.open(u),
             Msg::Net(p, id, s, b) => { if let Some(p) = self.pages.iter_mut().find(|q| q.id == p) { p.call(&mut self.iso, "__net", &[Arg::N(id as f64), Arg::N(s as f64), Arg::B(b)]); } }
             Msg::Shot(tx) => { let _ = tx.send(self.shot()); }
+            Msg::Window(tx) => { let (w, h) = self.size; let (s, r) = (self.world.window.unwrap(), self.world.root); self.world.make_current(s, r); let gl = &self.world.egl.gl; let mut b = vec![0u8; (w * h * 4) as usize]; unsafe { (gl.BindFramebuffer)(super::gl::FRAMEBUFFER, 0); (gl.ReadPixels)(0, 0, w, h, super::gl::RGBA, super::gl::UNSIGNED_BYTE, b.as_mut_ptr() as *mut c_void); } let _ = tx.send(b.chunks_exact((w * 4) as usize).rev().flatten().copied().collect()); }
             Msg::Eval(c, tx) => { if let Some(p) = self.pages.first_mut() { let r = p.eval(&mut self.iso, &c); self.chores(); let _ = tx.send(r); } }
             Msg::Stats(tx) => { self.stats.heap_mb = self.iso.get_heap_statistics().total_physical_size() as f64 / 1048576.0; let _ = tx.send(self.stats.clone()); }
         }
@@ -194,7 +195,7 @@ impl Engine {
         for i in (0..self.pages.len()).rev() {
             let l = self.pages[i].layers(&mut self.iso); if l.is_empty() { continue; } let bg = self.pages[i].call(&mut self.iso, "__bg", &[]) as i64 as u32;
             let p = &mut self.pages[i]; if !(self.world.dirty(&l) || l != p.last || (p.id == 0 && child)) { continue; }
-            let id = p.id; let ok = self.world.compose(&l, bg, css, self.size, self.dpr, id); self.pages[i].last = if ok { l } else { vec![] };
+            let id = p.id; let ok = self.world.compose(&l, bg, css, self.size, self.dpr, id, &p.gls); self.pages[i].last = if ok { l } else { vec![] };
             if id != 0 { child = true; continue; }
             if ok { let s = self.world.window.unwrap(); if !self.world.egl.swap(s) { (self.world.events)(Event::Failed("Bild konnte nicht gezeigt werden".into())); }
                 if !self.loaded { self.loaded = true; self.stats.first_ms = self.world.now() - self.opened; (self.world.events)(Event::Loaded); } return true; }
@@ -206,7 +207,7 @@ impl Engine {
         let (w, h) = self.size; let d = self.world.direct_ok; self.world.direct_ok = false; for g in self.world.gls.values_mut() { g.aim(super::webgl::Target::Own); }
         let now = self.world.now(); for p in &mut self.pages { let at = now + 1000.0 / p.rate + 5.0; p.call(&mut self.iso, "__frame", &[Arg::N(at)]); } self.present();
         for p in &mut self.pages { p.last.clear(); } let l = self.pages[0].layers(&mut self.iso); let bg = self.pages[0].call(&mut self.iso, "__bg", &[]) as i64 as u32; let css = (w as f32 / self.dpr, h as f32 / self.dpr);
-        self.world.compose(&l, bg, css, (w, h), self.dpr, -1); let gl = &self.world.egl.gl; let mut b = vec![0u8; (w * h * 4) as usize];
+        self.world.compose(&l, bg, css, (w, h), self.dpr, -1, &self.pages[0].gls); let gl = &self.world.egl.gl; let mut b = vec![0u8; (w * h * 4) as usize];
         unsafe { (gl.PixelStorei)(0x0D05, 1); (gl.ReadPixels)(0, 0, w, h, super::gl::RGBA, super::gl::UNSIGNED_BYTE, b.as_mut_ptr() as *mut c_void); }
         self.world.direct_ok = d; let r = (w * 4) as usize; (w, h, b.chunks_exact(r).rev().flatten().copied().collect())
     }
