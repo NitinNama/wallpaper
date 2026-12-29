@@ -25,11 +25,24 @@ struct Glow {
     ry: usize,
     /// Weight of the cells `-r..=r` around the cell of a node, for every node position inside a cell
     wx: Vec<Vec<f32>>,
-    wy: Vec<Vec<f32>>,
-    /// Per text line: colours blurred along x, `[b, g, r, 0]` per node
-    lines: Vec<f32>,
-    /// Interpolation along x inside a cell: node and weight per pixel
-    at: Vec<(usize, i16)>,
+    /// The same along y, 16 fractional bits
+    wy: Vec<Vec<u16>>,
+    /// Per text line: colours blurred along x, `[b, g, r, 0]` per node, 7 fractional bits
+    lines: Vec<u16>,
+    /// The glow at each node as it was last drawn, 7 fractional bits
+    shown: Vec<i16>,
+    /// Colours of one text line, with empty cells at both ends
+    src: Vec<[f32; 4]>,
+    /// Interpolation along x inside a cell: pixels that lie between the same two nodes
+    at: Vec<Between>,
+}
+
+struct Between {
+    node: usize,
+    /// First pixel
+    from: usize,
+    /// Way from the node to the next one for two pixels each, for all four channels, 15 fractional bits
+    way: Vec<[i16; 8]>,
 }
 
 #[derive(Default)]
@@ -210,13 +223,17 @@ impl Grid {
         let nodes = |c: usize| (c as f32 / (blur * 0.75)).ceil().max(1.0) as usize;
         let (kx, ky) = (nodes(cw), nodes(ch));
         let ((rx, wx), (ry, wy)) = (weights(cw as f32, blur, kx), weights(ch as f32, blur, ky));
-        let at = (0..cw)
-            .map(|p| {
-                let f = (p as f32 + 0.5) * kx as f32 / cw as f32;
-                (f as usize, (f.fract() * 32767.0) as i16)
+        let place = |p: usize| (p as f32 + 0.5) * kx as f32 / cw as f32;
+        let at = (0..kx)
+            .filter_map(|node| {
+                let own: Vec<i16> = (0..cw).filter(|p| place(*p) as usize == node).map(|p| (place(p).fract() * 32767.0) as i16).collect();
+                let from = (0..cw).find(|p| place(*p) as usize == node)?;
+                let way = own.chunks(2).map(|t| std::array::from_fn(|i| t[(i / 4).min(t.len() - 1)])).collect();
+                Some(Between { node, from, way })
             })
             .collect();
-        self.glow = Glow { kx, ky, rx, ry, wx, wy, lines: Vec::new(), at };
+        let wy = wy.into_iter().map(|w| w.into_iter().map(|w| (w * 65536.0).min(65535.0) as u16).collect()).collect();
+        self.glow = Glow { kx, ky, rx, ry, wx, wy, lines: Vec::new(), src: Vec::new(), shown: Vec::new(), at };
         self.strip = Vec::new();
         self.all = true;
     }
@@ -307,68 +324,66 @@ impl Grid {
         let (cols, rows) = (self.cols, self.rows);
         let all = std::mem::take(&mut self.all);
         let glow = self.strength > 0.01;
-        // Changed part of each line, in cells
-        let mut dirty: Vec<(usize, usize)> = (0..rows)
-            .map(|y| {
-                let (a, b) = (&self.cells[y * cols..][..cols], &self.old[y * cols..][..cols]);
-                if all {
-                    return (0, cols);
-                }
-                match a.iter().zip(b).position(|(a, b)| a != b) {
-                    None => (cols, 0),
-                    Some(x0) => (x0, cols - a.iter().rev().zip(b.iter().rev()).position(|(a, b)| a != b).unwrap()),
-                }
-            })
-            .collect();
+        // Which cells changed
+        let changed: Vec<u8> = if all { vec![1; cols * rows] } else { self.cells.iter().zip(&self.old).map(|(a, b)| (a != b) as u8).collect() };
+        let mut runs = Vec::new();
+        let mut dirty = changed;
         if glow {
-            self.blur_lines(&dirty);
-            let (rx, ry) = (self.glow.rx, self.glow.ry);
-            dirty = (0..rows)
-                .map(|y| {
-                    let near = &dirty[y.saturating_sub(ry)..(y + ry + 1).min(rows)];
-                    let (x0, x1) = near.iter().fold((cols, 0), |q, d| (q.0.min(d.0), q.1.max(d.1)));
-                    if x0 < x1 { (x0.saturating_sub(rx), (x1 + rx).min(cols)) } else { (cols, 0) }
-                })
-                .collect();
+            dirty = self.spread(dirty, all);
         }
         let mut lines = Halo::default();
         let mut strip = std::mem::take(&mut self.strip);
-        for (y, (x0, x1)) in dirty.into_iter().enumerate() {
-            let h = self.ch.min(self.h.saturating_sub(y * self.ch));
-            if x0 >= x1 || h == 0 {
-                continue;
+        // Several text lines are shown at once. More than this would not fit into the cache of the processor.
+        let group = (64 / self.ch).max(1);
+        let mut any = vec![0u8; cols];
+        for y0 in (0..rows).step_by(group) {
+            let y1 = (y0 + group).min(rows);
+            any.fill(0);
+            for line in dirty[y0 * cols..y1 * cols].chunks_exact(cols) {
+                any.iter_mut().zip(line).for_each(|(a, d)| *a |= d);
             }
-            let stride = (x1 - x0) * self.cw;
-            // Room for the last vector of a line
-            strip.resize(stride * self.ch + 8, 0);
-            self.line(y, x0, x1, h, glow, &mut lines, &mut strip);
-            let w = stride.min(self.w.saturating_sub(x0 * self.cw));
-            sink.strip((x0 * self.cw) as i32, (y * self.ch) as i32, w as i32, h as i32, stride as i32, &strip);
+            // Showing a piece takes as long as drawing about 100 cells
+            find_runs(&any, 0, 100, &mut runs);
+            let h = (y1 * self.ch).min(self.h).saturating_sub(y0 * self.ch);
+            if h == 0 {
+                break;
+            }
+            for &(x0, x1) in &runs {
+                let stride = (x1 - x0) * self.cw;
+                // Room for the last vector of a line
+                strip.resize(stride * self.ch * group + 8, 0);
+                for y in y0..y1 {
+                    let part = (y - y0) * self.ch;
+                    self.line(y, x0, x1, self.ch.min(h.saturating_sub(part)), glow, &mut lines, &mut strip[part * stride..]);
+                }
+                let w = stride.min(self.w.saturating_sub(x0 * self.cw));
+                sink.strip((x0 * self.cw) as i32, (y0 * self.ch) as i32, w as i32, h as i32, stride as i32, &strip);
+            }
         }
         self.strip = strip;
         self.old.copy_from_slice(&self.cells);
     }
 
-    /// Blurs the colours of changed lines along x.
-    fn blur_lines(&mut self, dirty: &[(usize, usize)]) {
+    /// Blurs the colours of a line along x, for the cells in `runs`, which already contain everything a change can reach.
+    fn blur_line(&mut self, y: usize, runs: &[(usize, usize)]) {
+        if runs.is_empty() && !self.glow.lines.is_empty() {
+            return;
+        }
         let (cols, g) = (self.cols, &mut self.glow);
         let nodes = cols * g.kx + 1;
         if g.lines.is_empty() {
-            g.lines = vec![0.0; nodes * 4 * self.rows];
+            g.lines = vec![0; nodes * 4 * self.rows];
         }
-        let mut src = vec![[0f32; 4]; cols + 2 * g.rx + 1];
-        for (y, d) in dirty.iter().enumerate() {
-            if d.0 >= d.1 {
-                continue;
+        let mut src = std::mem::take(&mut g.src);
+        src.resize(cols + 2 * g.rx + 1, [0f32; 4]);
+        for &(x0, x1) in runs {
+            for x in x0.saturating_sub(g.rx)..(x1 + g.rx + 1).min(cols) {
+                let c = self.cells[y * cols + x];
+                let k = (c >> 24 & 255) as f32 / 255.0 * 0.6 * 128.0;
+                src[g.rx + x] = [(c & 255) as f32 * k, (c >> 8 & 255) as f32 * k, (c >> 16 & 255) as f32 * k, 0.0];
             }
-            for (o, c) in src[g.rx..].iter_mut().zip(&self.cells[y * cols..][..cols]) {
-                let k = (*c >> 24 & 255) as f32 / 255.0 * 0.6;
-                *o = [(*c & 255) as f32 * k, (*c >> 8 & 255) as f32 * k, (*c >> 16 & 255) as f32 * k, 0.0];
-            }
-            // Only the nodes the change can reach
-            let (n0, n1) = (d.0.saturating_sub(g.rx) * g.kx, ((d.1 + g.rx) * g.kx).min(nodes - 1));
             let out = &mut g.lines[y * nodes * 4..][..nodes * 4];
-            for n in n0..=n1 {
+            for n in x0 * g.kx..=(x1 * g.kx).min(nodes - 1) {
                 let w = &g.wx[n % g.kx];
                 let s = &src[n / g.kx..][..w.len()];
                 unsafe {
@@ -376,65 +391,107 @@ impl Grid {
                     for (c, w) in s.iter().zip(w) {
                         sum = _mm_add_ps(sum, _mm_mul_ps(_mm_loadu_ps(c.as_ptr()), _mm_set1_ps(*w)));
                     }
-                    _mm_storeu_ps(out[n * 4..][..4].as_mut_ptr(), sum);
+                    _mm_storel_epi64(out[n * 4..][..4].as_mut_ptr() as _, _mm_packs_epi32(_mm_cvtps_epi32(sum), _mm_setzero_si128()));
                 }
             }
         }
+        g.src = src;
     }
 
-    /// Glow at one line of nodes, ready to blend: brightened, limited and multiplied by its strength, 7 fractional bits.
-    fn node_line(&self, row: usize, n0: usize, n1: usize, out: &mut Vec<i16>) {
+    /// Computes the glow again around the changed cells. Returns all cells that look different because of it: a small spark reaches
+    /// many cells, but in most of them its light is weaker than one step of brightness.
+    fn spread(&mut self, changed: Vec<u8>, all: bool) -> Vec<u8> {
+        let (cols, rows, rx, ry) = (self.cols, self.rows, self.glow.rx, self.glow.ry);
+        let mut runs = Vec::new();
+        for y in 0..rows {
+            find_runs(&changed[y * cols..][..cols], rx, 1, &mut runs);
+            self.blur_line(y, &runs);
+        }
+        let mut dirty = changed.clone();
+        let (kx, ky, nodes) = (self.glow.kx, self.glow.ky, cols * self.glow.kx + 1);
+        // The node one step before the end is read together with the last one
+        self.glow.shown.resize((nodes + 1) * 4 * (rows * ky + 1), 0);
+        let mut near = vec![0u8; cols];
+        let (mut new, mut sum) = (Vec::new(), Vec::new());
+        for row in 0..=rows * ky {
+            near.fill(0);
+            for y in (row / ky).saturating_sub(ry)..(row / ky + ry + 1).min(rows) {
+                near.iter_mut().zip(&changed[y * cols..]).for_each(|(n, c)| *n |= c);
+            }
+            find_runs(&near, rx, 1, &mut runs);
+            for &(x0, x1) in &runs {
+                self.node_line(row, x0 * kx, x1 * kx + 1, &mut new, &mut sum);
+                let old = &mut self.glow.shown[(row * (nodes + 1) + x0 * kx) * 4..][..new.len()];
+                for (i, (o, n)) in old.chunks_exact_mut(4).zip(new.chunks_exact(4)).enumerate() {
+                    const STEP: i16 = 100;
+                    unsafe {
+                        let (a, b) = (_mm_loadl_epi64(o.as_ptr() as _), _mm_loadl_epi64(n.as_ptr() as _));
+                        let far = _mm_cmpgt_epi16(_mm_max_epi16(_mm_sub_epi16(a, b), _mm_sub_epi16(b, a)), _mm_set1_epi16(STEP - 1));
+                        if !all && _mm_movemask_epi8(far) == 0 {
+                            continue;
+                        }
+                    }
+                    o.copy_from_slice(n);
+                    // The cells that touch this node
+                    let n = x0 * kx + i;
+                    for y in (row.max(1) - 1) / ky..=(row / ky).min(rows - 1) {
+                        dirty[y * cols..][(n.max(1) - 1) / kx..=(n / kx).min(cols - 1)].fill(1);
+                    }
+                }
+            }
+        }
+        dirty
+    }
+
+    /// Glow at the nodes `n0..n1` of one line, ready to blend: brightened, limited and multiplied by its strength, 7 fractional bits.
+    fn node_line(&self, row: usize, n0: usize, n1: usize, out: &mut Vec<i16>, sum: &mut Vec<u16>) {
         let g = &self.glow;
         let nodes = self.cols * g.kx + 1;
         let (line, sub) = (row / g.ky, row % g.ky);
         let len = (n1 - n0) * 4;
-        out.clear();
-        // Room to read two nodes at the end
-        out.resize(len + 8, 0);
-        let mut sum = vec![0f32; len];
+        out.resize(len, 0);
+        sum.clear();
+        sum.resize(len, 0);
         for (i, w) in g.wy[sub].iter().enumerate() {
             let y = line as isize + i as isize - g.ry as isize;
-            if y < 0 || y as usize >= self.rows {
-                continue;
-            }
-            let src = &g.lines[(y as usize * nodes + n0) * 4..][..len];
-            unsafe {
-                let w = _mm_set1_ps(*w);
-                for (o, s) in sum.chunks_exact_mut(4).zip(src.chunks_exact(4)) {
-                    _mm_storeu_ps(o.as_mut_ptr(), _mm_add_ps(_mm_loadu_ps(o.as_ptr()), _mm_mul_ps(_mm_loadu_ps(s.as_ptr()), w)));
-                }
+            if y >= 0 && (y as usize) < self.rows {
+                add_weighted(sum, &g.lines[(y as usize * nodes + n0) * 4..][..len], *w);
             }
         }
-        unsafe {
-            let (top, k) = (_mm_set1_ps(255.0), _mm_set1_ps(self.strength.min(1.0) * 128.0));
-            for (o, s) in out.chunks_exact_mut(4).zip(sum.chunks_exact(4)) {
-                let v = _mm_mul_ps(_mm_min_ps(_mm_mul_ps(_mm_loadu_ps(s.as_ptr()), _mm_set1_ps(1.5)), top), k);
-                _mm_storel_epi64(o.as_mut_ptr() as *mut __m128i, _mm_packs_epi32(_mm_cvtps_epi32(v), _mm_setzero_si128()));
-            }
-        }
+        finish(out, sum, (self.strength.min(1.0) * 65535.0) as u16);
     }
 
     /// One line of nodes, stretched to the pixels of the cells `x0..x1`.
-    fn glow_line(&self, row: usize, x0: usize, x1: usize, nodes: &mut Vec<i16>, out: &mut Vec<i16>, lit: &mut Vec<bool>) {
+    fn glow_line(&self, row: usize, x0: usize, x1: usize, out: &mut Vec<i16>, lit: &mut Vec<bool>) {
         let (kx, cw) = (self.glow.kx, self.cw);
-        // One more node than the last cell needs, for the interpolation
-        self.node_line(row, x0 * kx, x1 * kx + 1, nodes);
-        out.resize((x1 - x0) * cw * 4, 0);
+        let nodes = &self.glow.shown[(row * (self.cols * kx + 2) + x0 * kx) * 4..][..((x1 - x0) * kx + 2) * 4];
+        // Room for the second of two pixels at the end
+        out.resize((x1 - x0) * cw * 4 + 4, 0);
         lit.clear();
-        for (cell, n) in out.chunks_exact_mut(cw * 4).zip(nodes.chunks_exact(kx * 4).enumerate().map(|(i, _)| &nodes[i * kx * 4..][..kx * 4 + 8])) {
-            // Less than half a step of brightness is nothing
-            let on = n[..kx * 4 + 4].iter().any(|v| *v >= 64);
-            lit.push(on);
-            if !on {
-                cell.fill(0);
-                continue;
-            }
-            for (o, (i, t)) in cell.chunks_exact_mut(4).zip(&self.glow.at) {
-                unsafe {
-                    let two = _mm_loadu_si128(n[i * 4..][..8].as_ptr() as _);
-                    let d = _mm_mulhi_epi16(_mm_sub_epi16(_mm_srli_si128(two, 8), two), _mm_set1_epi16(*t));
-                    _mm_storel_epi64(o.as_mut_ptr() as _, _mm_add_epi16(two, _mm_add_epi16(d, d)));
+        let mut cells = out.as_mut_ptr();
+        for n in (0..x1 - x0).map(|i| &nodes[i * kx * 4..][..kx * 4 + 4]) {
+            // Safety: every pair of pixels starts inside its cell, and there is room for one more pixel after the last cell
+            unsafe {
+                let most = n.chunks_exact(4).fold(_mm_setzero_si128(), |m, v| _mm_max_epi16(m, _mm_loadl_epi64(v.as_ptr() as _)));
+                // Less than half a step of brightness is nothing
+                let on = _mm_movemask_epi8(_mm_cmpgt_epi16(most, _mm_set1_epi16(63))) != 0;
+                lit.push(on);
+                if on {
+                    for b in &self.glow.at {
+                        let two = _mm_loadu_si128(n[b.node * 4..][..8].as_ptr() as _);
+                        let one = _mm_unpacklo_epi64(two, two);
+                        let d = _mm_sub_epi16(_mm_unpackhi_epi64(two, two), one);
+                        let mut o = cells.add(b.from * 4) as *mut __m128i;
+                        for way in &b.way {
+                            let d = _mm_mulhi_epi16(d, _mm_loadu_si128(way.as_ptr() as _));
+                            _mm_storeu_si128(o, _mm_add_epi16(one, _mm_add_epi16(d, d)));
+                            o = o.add(1);
+                        }
+                    }
+                } else {
+                    std::ptr::write_bytes(cells, 0, cw * 4);
                 }
+                cells = cells.add(cw * 4);
             }
         }
     }
@@ -446,7 +503,10 @@ impl Grid {
         let stride = (x1 - x0) * cw;
         let bg = u32::from_be_bytes([0, self.bg[0], self.bg[1], self.bg[2]]);
         let cells = &self.cells[y * self.cols + x0..][..x1 - x0];
-        halo.have = usize::MAX - 1;
+        if halo.range != (x0, x1) {
+            halo.range = (x0, x1);
+            halo.have = usize::MAX - 1;
+        }
         for py in 0..h {
             let row = &mut strip[py * stride..][..stride + 8];
             if bg == 0 {
@@ -503,6 +563,22 @@ impl Grid {
     }
 }
 
+/// Runs of marked cells, each made wider by `reach` on both sides. Those with at most `gap` cells between them become one.
+fn find_runs(marked: &[u8], reach: usize, gap: usize, runs: &mut Vec<(usize, usize)>) {
+    runs.clear();
+    let mut x = 0;
+    while let Some(i) = marked[x..].iter().position(|m| *m != 0) {
+        let start = x + i;
+        let end = marked[start..].iter().position(|m| *m == 0).map_or(marked.len(), |n| start + n);
+        let (a, b) = (start.saturating_sub(reach), (end + reach).min(marked.len()));
+        match runs.last_mut() {
+            Some(r) if a <= r.1 + gap => r.1 = b,
+            _ => runs.push((a, b)),
+        }
+        x = end;
+    }
+}
+
 const BAYER: [u8; 16] = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
 /// The glow between two lines of nodes, already stretched to pixels: `a` is the upper line, `d` twice the way to the lower one.
@@ -512,7 +588,8 @@ struct Halo {
     b: Vec<i16>,
     d: Vec<i16>,
     have: usize,
-    nodes: Vec<i16>,
+    /// Cells for which the lines are, in the next text line they often are the same
+    range: (usize, usize),
     /// Which cells have any light in `a` and `b`
     cells: [Vec<bool>; 2],
     /// Runs of lit cells
@@ -529,10 +606,10 @@ impl Halo {
             self.cells.swap(0, 1);
         } else {
             let (line, cells) = (&mut self.a, &mut self.cells[0]);
-            g.glow_line(n, x0, x1, &mut self.nodes, line, cells);
+            g.glow_line(n, x0, x1, line, cells);
         }
         let (line, cells) = (&mut self.b, &mut self.cells[1]);
-        g.glow_line(n + 1, x0, x1, &mut self.nodes, line, cells);
+        g.glow_line(n + 1, x0, x1, line, cells);
         self.have = n;
         self.d.resize(self.a.len(), 0);
         for ((d, a), b) in self.d.iter_mut().zip(&self.a).zip(&self.b) {
@@ -549,21 +626,39 @@ impl Halo {
     }
 }
 
-/// `px = 1 - (1 - px) * (1 - glow)` for the glow `a + d * t / 65536`. Built twice, because newer processors do this twice as fast.
-fn screen(px: &mut [u8], a: &[i16], d: &[i16], t: i16) {
-    #[target_feature(enable = "avx2")]
-    fn wide(px: &mut [u8], a: &[i16], d: &[i16], t: i16) {
-        mix(px, a, d, t)
+/// Functions that are built twice: newer processors work on twice as many numbers at once.
+macro_rules! fast {
+    ($($(#[$doc:meta])* fn $name:ident($($arg:ident: $t:ty),*) $body:block)*) => { $(
+        $(#[$doc])*
+        fn $name($($arg: $t),*) {
+            #[target_feature(enable = "avx2")]
+            fn wide($($arg: $t),*) $body
+            fn plain($($arg: $t),*) $body
+            if std::is_x86_feature_detected!("avx2") { unsafe { wide($($arg),*) } } else { plain($($arg),*) }
+        }
+    )* };
+}
+fast! {
+    fn add_weighted(sum: &mut [u16], src: &[u16], w: u16) {
+        for (o, s) in sum.iter_mut().zip(src) {
+            *o = o.wrapping_add(((*s as u32 * w as u32) >> 16) as u16);
+        }
     }
-    #[inline(always)]
-    fn mix(px: &mut [u8], a: &[i16], d: &[i16], t: i16) {
+    fn finish(out: &mut [i16], sum: &[u16], k: u16) {
+        for (o, s) in out.iter_mut().zip(sum) {
+            let v = s.wrapping_add(*s >> 1).min(255 * 128);
+            *o = ((v as u32 * k as u32) >> 16) as i16;
+        }
+    }
+    /// `px = 1 - (1 - px) * (1 - glow)` for the glow `a + d * t / 65536`
+    fn screen(px: &mut [u8], a: &[i16], d: &[i16], t: i16) {
         for ((p, a), d) in px.iter_mut().zip(a).zip(d) {
-            let s = (a.wrapping_add(((*d as i32 * t as i32) >> 16) as i16) >> 7) as u16;
+            // Rounding may go a little below zero
+            let s = (a.wrapping_add(((*d as i32 * t as i32) >> 16) as i16).max(0) >> 7) as u16;
             let b = *p as u16;
             *p = (b + s).wrapping_sub(b.wrapping_mul(s).wrapping_add(255) >> 8) as u8;
         }
     }
-    if std::is_x86_feature_detected!("avx2") { unsafe { wide(px, a, d, t) } } else { mix(px, a, d, t) }
 }
 
 thread_local! {
@@ -704,7 +799,9 @@ mod tests {
                 let mut n = grid(cw, ch);
                 n.update(&c, &a, Some(&f), None, glow);
                 n.draw(&mut q);
-                let off = p.1.iter().zip(&q.1).filter(|(a, b)| a != b).count();
+                // Light that changed by less than one step may stay as it was
+                let near = |a: u32, b: u32| (0..3).all(|c| (a >> (c * 8) & 255).abs_diff(b >> (c * 8) & 255) <= 1);
+                let off = p.1.iter().zip(&q.1).filter(|(a, b)| if glow > 0.0 { !near(**a, **b) } else { a != b }).count();
                 assert_eq!(off, 0, "{cw}x{ch}, glow {glow}");
                 assert!(q.1.iter().any(|v| v >> 8 & 255 > 60), "green is visible");
                 assert!(q.1.iter().all(|v| v >> 16 & 255 == 0), "no red left");
@@ -719,10 +816,24 @@ mod tests {
         g.colors[0] = [100, 100, 100];
         g.update(&[0x20ac; 160], &[1.0; 160], Some(&[0; 160]), None, 0.5);
         let mut n = Vec::new();
-        g.blur_lines(&vec![(0, 20); 8]);
-        g.node_line(4 * g.glow.ky, 0, 21, &mut n);
+        (0..8).for_each(|y| g.blur_line(y, &[(0, 20)]));
+        g.node_line(4 * g.glow.ky, 0, 21, &mut n, &mut Vec::new());
         let v = n[10 * 4] as f32 / 128.0;
         assert!((v - 45.0).abs() < 1.0, "{v}");
+    }
+
+    #[test]
+    fn faint_glow_stays_faint() {
+        let mut g = grid(9, 18);
+        g.colors[0] = [3, 255, 6];
+        for alpha in [0.03, 0.1, 0.4, 1.0] {
+            let (mut c, mut a) = (vec![32u32; 160], vec![0f32; 160]);
+            (c[70], a[70]) = (0xa6, alpha);
+            let mut p = Picture(g.w, vec![0; g.w * g.h]);
+            g.update(&c, &a, Some(&[0; 160]), None, 0.55);
+            g.draw(&mut p);
+            assert!(p.1.iter().all(|v| v >> 16 & 255 < 8 && v & 255 < 12), "only green, alpha {alpha}");
+        }
     }
 
     #[test]

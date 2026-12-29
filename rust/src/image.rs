@@ -88,6 +88,56 @@ fn convert(f: &IWICImagingFactory, src: &IWICBitmapSource, turn: WICBitmapTransf
     }
 }
 
+/// Saves RGBA as JPEG with a quality of 0 to 1, or as PNG. Both without transparency.
+pub fn save(path: &std::path::Path, w: u32, h: u32, rgba: &[u8], jpeg: Option<f32>) -> Result<()> {
+    unsafe {
+        let f = factory()?;
+        let s = f.CreateStream()?;
+        s.InitializeFromFilename(&HSTRING::from(path.as_os_str()), windows::Win32::Foundation::GENERIC_WRITE.0)?;
+        let e = f.CreateEncoder(if jpeg.is_some() { &GUID_ContainerFormatJpeg } else { &GUID_ContainerFormatPng }, std::ptr::null())?;
+        e.Initialize(&s, WICBitmapEncoderNoCache)?;
+        let (mut frame, mut options) = (None, None);
+        e.CreateNewFrame(&mut frame, &mut options)?;
+        let frame = frame.ok_or(windows::core::Error::empty())?;
+        if let (Some(q), Some(o)) = (jpeg, &options) {
+            let mut name: Vec<u16> = "ImageQuality\0".encode_utf16().collect();
+            let p = StructuredStorage::PROPBAG2 { pstrName: windows::core::PWSTR(name.as_mut_ptr()), ..Default::default() };
+            o.Write(1, &p, &windows::Win32::System::Variant::VARIANT::from(q))?;
+        }
+        frame.Initialize(options.as_ref())?;
+        frame.SetSize(w, h)?;
+        let mut format = GUID_WICPixelFormat24bppBGR;
+        frame.SetPixelFormat(&mut format)?;
+        // Line by line, the encoder needs no second picture in memory
+        let mut line = Vec::with_capacity(w as usize * 3);
+        for row in rgba.chunks_exact(w as usize * 4) {
+            line.clear();
+            line.extend(row.chunks_exact(4).flat_map(|p| [p[2], p[1], p[0]]));
+            frame.WritePixels(1, w * 3, &line)?;
+        }
+        frame.Commit()?;
+        e.Commit()
+    }
+}
+
+/// Smaller copy with at most `side` pixels on its longest side
+pub fn shrink(p: &Picture, side: u32) -> Result<Picture> {
+    let k = side as f64 / p.w.max(p.h) as f64;
+    if k >= 1.0 {
+        return Ok(Picture { w: p.w, h: p.h, rgba: p.rgba.clone() });
+    }
+    unsafe {
+        let f = factory()?;
+        let src = f.CreateBitmapFromMemory(p.w, p.h, &GUID_WICPixelFormat32bppPRGBA, p.w * 4, &p.rgba)?;
+        let s = f.CreateBitmapScaler()?;
+        let (w, h) = (((p.w as f64 * k).round() as u32).max(1), ((p.h as f64 * k).round() as u32).max(1));
+        s.Initialize(&src, w, h, WICBitmapInterpolationModeFant)?;
+        let mut rgba = vec![0u8; w as usize * h as usize * 4];
+        s.CopyPixels(std::ptr::null(), w * 4, &mut rgba)?;
+        Ok(Picture { w, h, rgba })
+    }
+}
+
 /// Bytes of a base64 text, spaces and line ends ignored
 pub fn base64(s: &str) -> Vec<u8> {
     let (mut out, mut b, mut n) = (Vec::with_capacity(s.len() * 3 / 4), 0u32, 0);

@@ -3,7 +3,7 @@
 //! Everything here belongs to one thread. Two wallpapers on two monitors run on two threads and share nothing.
 
 use crate::grid::{self, Sink};
-use crate::js::{self, Args, Engine, Root, Val};
+use crate::js::{self, Engine, Root, Val};
 use crate::{canvas, cells, image, net, patches, rewrite, webgl};
 use std::cell::RefCell;
 use std::path::{Component, Path, PathBuf};
@@ -35,8 +35,19 @@ pub struct Options {
     pub simulated: bool,
     /// Never use the engine with a JIT compiler
     pub interpreter: bool,
+    pub network: Network,
     /// Script that runs before the page (tests)
     pub before: String,
+}
+
+/// Addresses a page may load
+#[derive(Clone, Copy, PartialEq)]
+pub enum Network {
+    None,
+    /// The weather service and the website of AsciiLive, the same as in the browser version
+    Weather,
+    /// Everything with https
+    All,
 }
 
 /// Where finished pictures go.
@@ -311,6 +322,47 @@ pub fn fails() -> u32 {
     with(|s| s.fails).unwrap_or(0)
 }
 
+/// True once after the graphics driver was reset: everything of the page has to be made again.
+pub fn lost() -> bool {
+    webgl::lost()
+}
+
+/// The picture that is on the screen right now
+pub fn capture() -> Option<(u32, u32, Vec<u8>)> {
+    if webgl::shown().is_some() {
+        // The picture of a window is gone after it was shown, so it is copied while the next one is on its way
+        webgl::capture_next();
+        for _ in 0..200 {
+            let wait = pump();
+            if let Some(p) = webgl::captured() {
+                return Some(p);
+            }
+            if !wait.is_finite() {
+                return None;
+            }
+            std::thread::sleep(std::time::Duration::from_secs_f64(wait.min(100.0) / 1000.0));
+        }
+        return None;
+    }
+    let (w, h) = with(|s| (s.o.w as usize, s.o.h as usize))?;
+    let mut px = vec![0u32; w * h];
+    grid::invalidate();
+    grid::with(|g| g.draw(&mut Memory { w, px: &mut px }));
+    Some((w as u32, h as u32, rgba(&px)))
+}
+fn rgba(px: &[u32]) -> Vec<u8> {
+    px.iter().flat_map(|p| [(p >> 16) as u8, (p >> 8) as u8, *p as u8, 255]).collect()
+}
+
+fn allowed(url: &str, n: Network) -> bool {
+    let host = url.strip_prefix("https://").and_then(|u| u.split(['/', '?', '#']).next()).unwrap_or("");
+    match n {
+        Network::None => false,
+        Network::Weather => host == "samet04.github.io" || host.ends_with(".open-meteo.com"),
+        Network::All => !host.is_empty(),
+    }
+}
+
 /// Copies strips to a window. There is no buffer in between: the desktop compositor keeps the picture.
 struct Window {
     dc: HDC,
@@ -375,7 +427,7 @@ pub fn picture() -> Option<(u32, u32, Vec<u8>)> {
     if let Some(p) = webgl::read_back() {
         return Some(p);
     }
-    with(|s| (s.o.w as u32, s.o.h as u32, s.picture.iter().flat_map(|p| [(p >> 16) as u8, (p >> 8) as u8, *p as u8, 255]).collect()))
+    with(|s| (s.o.w as u32, s.o.h as u32, rgba(&s.picture)))
 }
 
 /// A page without the engine drew on its own canvas: stretch it over the window.
@@ -433,9 +485,10 @@ fn install(n: Val) {
         }),
         ("http", |a| {
             let (id, url) = (a.f(0), a.s(1));
-            if let Some(sh) = with(|s| s.shared.clone()) {
+            if let Some((sh, network)) = with(|s| (s.shared.clone(), s.o.network)) {
                 std::thread::spawn(move || {
-                    let (status, body) = net::get(&url, 8 << 20).unwrap_or_else(|e| {
+                    let answer = if allowed(&url, network) { net::get(&url, 8 << 20) } else { Err("this address is not allowed".into()) };
+                    let (status, body) = answer.unwrap_or_else(|e| {
                         crate::log(&format!("{}: {e}", url.split('?').next().unwrap_or("")));
                         (0, Vec::new())
                     });
@@ -504,6 +557,9 @@ mod tests {
         assert_eq!(resolve("main.js?v=2").as_deref(), Some("/page/main.js"));
         assert_eq!(resolve("../../../../secret").as_deref(), Some("/secret"));
         assert_eq!(resolve("https://evil.example/x.js"), None);
+        let ok = |u: &str| allowed(u, Network::Weather);
+        assert!(ok("https://api.open-meteo.com/v1/forecast?x=1"));
+        assert!(!ok("https://example.com/.open-meteo.com") && !ok("https://open-meteo.com.example/") && !ok("http://api.open-meteo.com/"));
         assert_eq!(page_path("/matrix/data/a.json"), "/page/data/a.json");
         assert!(file("/page/../../x").is_none());
         assert!(file("/page/c:/windows/win.ini").is_none());

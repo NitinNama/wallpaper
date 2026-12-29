@@ -44,6 +44,7 @@ pub fn run(args: &[String]) -> i32 {
         out: page::Out::Memory,
         simulated: !real,
         interpreter: args.iter().any(|a| a == "--quick"),
+        network: page::Network::Weather,
         before: opt("--before").and_then(|f| std::fs::read_to_string(f).ok()).unwrap_or_default(),
     };
     webgl::prefer_strong(args.iter().any(|a| a == "--strong"));

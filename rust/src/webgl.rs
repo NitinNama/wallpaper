@@ -182,7 +182,7 @@ static LIB: OnceLock<Result<Gl, String>> = OnceLock::new();
 
 fn lib() -> Result<&'static Gl, String> {
     LIB.get_or_init(|| unsafe {
-        let path = crate::base_dir().join("av_libglesv2.dll");
+        let path = crate::exe_dir().join("av_libglesv2.dll");
         let m = LoadLibraryExW(&HSTRING::from(path.as_os_str()), None, LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32).map_err(|e| format!("{}: {e}", path.display()))?;
         load(m)
     })
@@ -227,6 +227,21 @@ thread_local! {
     static STRONG: Cell<bool> = const { Cell::new(false) };
     static TARGET: Cell<Target> = const { Cell::new(Target::Hidden) };
     static CURRENT: Cell<i32> = const { Cell::new(-1) };
+    static LOST: Cell<bool> = const { Cell::new(false) };
+    /// Asked for a copy of the next picture
+    static CAPTURE: Cell<bool> = const { Cell::new(false) };
+    static CAPTURED: RefCell<Option<(u32, u32, Vec<u8>)>> = const { RefCell::new(None) };
+}
+
+pub fn capture_next() {
+    CAPTURE.set(true);
+}
+pub fn captured() -> Option<(u32, u32, Vec<u8>)> {
+    CAPTURED.take()
+}
+/// True once after the driver was reset
+pub fn lost() -> bool {
+    LOST.take()
 }
 
 /// Uses the graphics chip with the most memory instead of the most frugal one.
@@ -421,6 +436,10 @@ fn enter(a: &Args) {
 
 /// Shows the finished frame. Returns true when a visible canvas was drawn.
 pub fn present() -> bool {
+    if CAPTURE.get() && PAGE.with_borrow(|p| p.as_ref().is_some_and(|p| p.list.iter().any(|c| c.shown.is_some() && c.drawn))) {
+        CAPTURE.set(false);
+        CAPTURED.set(read_back());
+    }
     PAGE.with_borrow_mut(|p| {
         let Some(p) = p else { return false };
         let mut any = false;
@@ -447,7 +466,9 @@ pub fn present() -> bool {
                         (g().eMakeCurrent)(p.display, c.surface, c.surface, c.cx);
                         CURRENT.set(i as i32);
                     }
-                    (g().eSwapBuffers)(p.display, c.surface);
+                    if (g().eSwapBuffers)(p.display, c.surface) == 0 && (g().eGetError)() == 0x300E {
+                        LOST.set(true); // EGL_CONTEXT_LOST
+                    }
                 }
             } else {
                 // Nothing is shown that would send off the work
