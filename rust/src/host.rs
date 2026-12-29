@@ -260,10 +260,14 @@ fn run(mut o: page::Options, rx: Receiver<Command>, wake: &Wake, mut paused: boo
         if loaded && paused != resting {
             resting = paused;
             page::pause(paused);
+            if paused {
+                page::tidy();
+            }
         }
         let wait = page::pump();
         if !loaded && page::painted() {
             loaded = true;
+            page::tidy();
             news(News::Loaded);
         }
         let mut again = page::lost();

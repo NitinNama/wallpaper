@@ -411,7 +411,7 @@
   G.matchMedia = () => events({ matches: false, media: "" });
   G.getComputedStyle = (e) => e.style; G.scrollTo = noop; G.focus = noop; G.close = noop; G.open = () => null; G.alert = noop;
   G.postMessage = (d) => { G.setTimeout(() => G.dispatchEvent(new G.Event("message", { data: d, source: null, origin: G.location.origin })), 0); };
-  const web = events({ postMessage: (m) => N.post(JSON.stringify(m)) });
+  const web = events({ postMessage: noop }) // the program expects no messages;
   G.chrome = { webview: web };
   G.structuredClone = (v) => JSON.parse(JSON.stringify(v));
   G.crypto = { getRandomValues(a) { for (let i = 0; i < a.length; i++) a[i] = Math.random() * 4294967296; return a; }, randomUUID: () => "xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx".replace(/x/g, () => (Math.random() * 16 | 0).toString(16)) };
@@ -425,7 +425,6 @@
     pump, answered,
     loaded(path) { scripts.push({ src: G.location.origin + path }); },
     message(json) { web.dispatchEvent(new G.Event("message", { data: JSON.parse(json) })); },
-    post(json) { G.dispatchEvent(new G.Event("message", { data: JSON.parse(json), source: null })); },
     resize(w, h, dpr) { G.innerWidth = w / dpr; G.innerHeight = h / dpr; G.devicePixelRatio = dpr; G.dispatchEvent(new G.Event("resize")); },
     ready() { G.document.readyState = "complete"; for (const t of ["DOMContentLoaded", "readystatechange"]) G.document.dispatchEvent(new G.Event(t)); G.dispatchEvent(new G.Event("DOMContentLoaded")); G.dispatchEvent(new G.Event("load")); },
     pause(p) { if (G.AsciiLive) G.AsciiLive.setPaused(p); G.document.hidden = p; G.document.visibilityState = p ? "hidden" : "visible"; G.document.dispatchEvent(new G.Event("visibilitychange")); },

@@ -1,4 +1,7 @@
 #include <winver.h>
+// build.rs gives the version without quotes, which not every resource compiler passes on
+#define QUOTE(x) #x
+#define TEXT_OF(x) QUOTE(x)
 1 ICON "../../src/AsciiLive/app.ico"
 1 24 "app.manifest"
 1 VERSIONINFO
@@ -13,8 +16,8 @@ BEGIN
     BEGIN
       VALUE "ProductName", "AsciiLive"
       VALUE "FileDescription", "AsciiLive"
-      VALUE "FileVersion", VERSION_TEXT
-      VALUE "ProductVersion", VERSION_TEXT
+      VALUE "FileVersion", TEXT_OF(VERSION_TEXT)
+      VALUE "ProductVersion", TEXT_OF(VERSION_TEXT)
       VALUE "OriginalFilename", "AsciiLive.exe"
       VALUE "LegalCopyright", "CC BY-NC-SA 4.0"
     END

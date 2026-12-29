@@ -78,7 +78,7 @@ impl Drop for Shared {
 
 struct State {
     o: Options,
-    f: [Root; 7],
+    f: [Root; 6],
     shared: Arc<Shared>,
     started: Instant,
     clock: f64,
@@ -86,10 +86,9 @@ struct State {
     go: Option<String>,
     painted: bool,
     picture: Vec<u32>,
-    posts: Vec<String>,
 }
 /// Functions the shim returns, in the order of `State::f`
-const FUNCTIONS: [&str; 7] = ["pump", "answered", "loaded", "message", "post", "resize", "pause"];
+const FUNCTIONS: [&str; 6] = ["pump", "answered", "loaded", "message", "resize", "pause"];
 
 thread_local! {
     /// Milliseconds spent on drawing the grid, for measuring
@@ -124,7 +123,7 @@ fn start(o: Options, engine: Engine) -> Result<(), String> {
     let html = std::fs::read_to_string(o.dir.join("index.html")).map_err(|e| format!("index.html: {e}"))?;
     let event = unsafe { CreateEventW(None, false, false, None) }.map_err(|e| e.to_string())?;
     let shared = Arc::new(Shared { mail: Mutex::default(), event });
-    ST.set(Some(State { o: o.clone(), f: std::array::from_fn(|_| Root::new(js::undefined())), shared, started: Instant::now(), clock: 0.0, fails: 0, go: None, painted: false, picture: Vec::new(), posts: Vec::new() }));
+    ST.set(Some(State { o: o.clone(), f: std::array::from_fn(|_| Root::new(js::undefined())), shared, started: Instant::now(), clock: 0.0, fails: 0, go: None, painted: false, picture: Vec::new() }));
     js::scope(|| {
         let n = js::object();
         install(n);
@@ -293,18 +292,13 @@ pub fn message(json: &str) {
     js::scope(|| invoke(3, &[js::string(json)]));
     js::run_jobs();
 }
-/// Message of the window (`postMessage`), e.g. a new colour theme.
-pub fn post(json: &str) {
-    js::scope(|| invoke(4, &[js::string(json)]));
-    js::run_jobs();
-}
 pub fn resize(w: i32, h: i32, dpr: f64) {
     with(|s| (s.o.w, s.o.h, s.o.dpr) = (w, h, dpr));
-    js::scope(|| invoke(5, &[js::number(w as f64), js::number(h as f64), js::number(dpr)]));
+    js::scope(|| invoke(4, &[js::number(w as f64), js::number(h as f64), js::number(dpr)]));
     js::run_jobs();
 }
 pub fn pause(p: bool) {
-    js::scope(|| invoke(6, &[js::boolean(p)]));
+    js::scope(|| invoke(5, &[js::boolean(p)]));
     js::run_jobs();
 }
 
@@ -312,8 +306,9 @@ pub fn pause(p: bool) {
 pub fn wants_to_go() -> Option<String> {
     with(|s| s.go.take()).flatten()
 }
-pub fn posts() -> Vec<String> {
-    with(|s| std::mem::take(&mut s.posts)).unwrap_or_default()
+/// Frees what the page does not use any more. For quiet moments: after loading and before a rest.
+pub fn tidy() {
+    js::collect_garbage();
 }
 /// True as soon as a first picture was shown.
 pub fn painted() -> bool {
@@ -453,7 +448,7 @@ fn blit(id: usize) {
 }
 
 fn install(n: Val) {
-    let list: [(&str, js::Native); 14] = [
+    let list: [(&str, js::Native); 13] = [
         ("now", |_| Ok(js::number(now()))),
         ("log", |a| {
             crate::log(&a.s(0));
@@ -466,11 +461,6 @@ fn install(n: Val) {
         ("go", |a| {
             let u = a.s(0);
             with(|s| s.go = Some(u));
-            Ok(js::undefined())
-        }),
-        ("post", |a| {
-            let m = a.s(0);
-            with(|s| s.posts.push(m));
             Ok(js::undefined())
         }),
         // read(path): text of a file next to the page or null

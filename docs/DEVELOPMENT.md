@@ -23,6 +23,8 @@ dotnet publish src/AsciiLive/AsciiLive.csproj -c Release -r win-x64 --self-conta
   -o dist/AsciiLive
 ```
 
+There is also a host written in Rust that needs far less memory, because the wallpapers run without a browser engine. It is new and has only been tested on one PC: [rust/README.md](../rust/README.md).
+
 ## Installer
 
 AsciiLive has its own installer in `installer/Setup`. It uses .NET Framework 4.8, which is already part of Windows 10 and 11, so it adds almost nothing to the download. The window is drawn entirely by hand. The app files are attached to the end of the setup `.exe` as a ZIP; without that attachment, the same program works as the uninstaller.
@@ -75,6 +77,7 @@ AsciiLive/
 │  └─ kirschbluete/, teich/, matrix/, …   built-in scenes and animations
 ├─ android/                  Android app, see ANDROID.md
 ├─ installer/Setup/          own installer and uninstaller (.NET Framework 4.8)
+├─ rust/                     second Windows host without a browser engine, see rust/README.md
 ├─ site/                     project website (GitHub Pages)
 ├─ tools/                    dev server, translation scripts, installer and website builds
 └─ docs/                     documentation and images

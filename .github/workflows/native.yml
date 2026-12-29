@@ -1,0 +1,38 @@
+name: Native host
+
+# The Windows host in Rust (rust/). It also runs when the shared scripts change, because some pieces of them are replaced while loading.
+on:
+  push:
+    paths: [ 'rust/**', 'wallpapers/_shared/**', '.github/workflows/native.yml' ]
+  pull_request:
+    paths: [ 'rust/**', 'wallpapers/_shared/**', '.github/workflows/native.yml' ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      RUSTUP_TOOLCHAIN: stable-x86_64-pc-windows-gnu
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Install Rust
+        shell: pwsh
+        run: rustup toolchain install $env:RUSTUP_TOOLCHAIN --profile minimal --no-self-update
+
+      - name: Test
+        working-directory: rust
+        run: cargo test --locked
+
+      - name: Build and pack
+        run: python rust/tools/pack.py
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: AsciiLive-native-win-x64
+          path: dist/AsciiLive-native-win-x64.zip

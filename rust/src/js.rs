@@ -76,9 +76,6 @@ pub struct Args<'a> {
 }
 
 impl Args<'_> {
-    pub fn len(&self) -> usize {
-        self.a.len()
-    }
     pub fn get(&self, i: usize) -> Val {
         self.a.get(i).copied().unwrap_or_else(undefined)
     }
