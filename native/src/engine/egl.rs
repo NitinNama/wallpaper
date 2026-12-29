@@ -9,7 +9,7 @@ macro_rules! egl_api {
     ($( $name:ident ( $($ty:ty),* ) -> $ret:ty ; )*) => {
         #[allow(non_snake_case)]
         struct Fns { $( $name: unsafe extern "system" fn($($ty),*) -> $ret ),* }
-        impl Fns { unsafe fn load(l: &libloading::Library) -> Result<Fns, String> { Ok(Fns { $( $name: unsafe { *l.get(concat!("egl", stringify!($name)).as_bytes()).map_err(|e| e.to_string())? } ),* }) } }
+        impl Fns { unsafe fn load(l: &libloading::Library) -> Result<Fns, String> { Ok(Fns { $( $name: unsafe { *l.get((if cfg!(windows) { concat!("EGL_", stringify!($name)) } else { concat!("egl", stringify!($name)) }).as_bytes()).map_err(|e| e.to_string())? } ),* }) } }
     };
 }
 egl_api! {
@@ -36,8 +36,7 @@ impl Egl {
         let mut libs = vec![];
         let lib = if cfg!(windows) {
             let dir = std::env::current_exe().ok().and_then(|p| p.parent().map(|p| p.to_owned())).unwrap_or_default();
-            libs.push(libloading::Library::new(dir.join("libGLESv2.dll")).map_err(|e| format!("libGLESv2.dll: {e}"))?);
-            libloading::Library::new(dir.join("libEGL.dll")).map_err(|e| format!("libEGL.dll: {e}"))?
+            libloading::Library::new(dir.join("av_libglesv2.dll")).map_err(|e| format!("av_libglesv2.dll: {e}"))?
         } else { libloading::Library::new("libEGL.so.1").map_err(|e| e.to_string())? };
         let f = Fns::load(&lib)?;
         let proc = |n: &str| (f.GetProcAddress)(CString::new(n).unwrap().as_ptr());
@@ -63,8 +62,7 @@ impl Egl {
         if (f.ChooseConfig)(dpy, attr.as_ptr(), &mut config, 1, &mut n) == 0 || n == 0 { return Err("eglChooseConfig".into()); }
         let gles = if cfg!(windows) { None } else { libloading::Library::new("libGLESv2.so.2").ok() };
         let gl = Gl::load(|n| {
-            let l = gles.as_ref().or(libs.first());
-            if let Some(s) = l.and_then(|l| l.get::<*const c_void>(n.as_bytes()).ok()) { return *s; }
+            if let Ok(s) = gles.as_ref().unwrap_or(&lib).get::<*const c_void>(n.as_bytes()) { return *s; }
             proc(n)
         })?;
         libs.extend(gles); libs.push(lib);

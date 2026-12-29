@@ -1,6 +1,6 @@
 # Misst die veröffentlichte .NET-App auf demselben Rechner mit denselben Wallpapern (Prozessorzeit und privater Speicher aller Prozesse).
 param([string]$Out)
-$ErrorActionPreference = 'Stop'
+$ErrorActionPreference = 'Stop'; New-Item -ItemType Directory -Force (Split-Path $Out) | Out-Null
 Invoke-WebRequest https://github.com/samet04/AsciiLive/releases/download/v1.9.0/AsciiLive-win-x64.zip -OutFile net.zip; Expand-Archive net.zip net -Force
 $exe = (Get-ChildItem net -Recurse -Filter AsciiLive.exe | Select-Object -First 1).FullName; $data = "$env:APPDATA\AsciiLive"; New-Item -ItemType Directory -Force $data | Out-Null
 function Tree($id) { $id; Get-CimInstance Win32_Process -Filter "ParentProcessId=$id" | Where-Object { $_.ProcessId -ne $id } | ForEach-Object { Tree $_.ProcessId } }

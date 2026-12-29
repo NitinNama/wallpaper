@@ -7,7 +7,7 @@ subprocess.check_call([sys.executable, str(here / "tools/angle.py"), str(out)])
 for d in ("wallpapers", "ui"): shutil.copytree(root / d, out / d)
 shutil.copy(root / "LICENSE", out)
 meta = json.loads(subprocess.check_output(["cargo", "metadata", "--format-version", "1", "--locked", "--filter-platform", "x86_64-pc-windows-msvc"], cwd=here, encoding="utf-8"))
-text = ["ascii live uses the following third-party software.\n", "ANGLE (libEGL.dll, libGLESv2.dll): Copyright 2018 The ANGLE Project Authors, BSD-3-Clause, https://chromium.googlesource.com/angle/angle\nV8: Copyright 2006-2011 the V8 project authors, BSD-3-Clause, https://v8.dev\nICU: Unicode License, https://icu.unicode.org\nMicrosoft WebView2 loader: BSD-3-Clause\n"]
+text = ["ascii live uses the following third-party software.\n", "ANGLE (av_libglesv2.dll, built by the Avalonia project): Copyright 2018 The ANGLE Project Authors, BSD-3-Clause, https://chromium.googlesource.com/angle/angle\nV8: Copyright 2006-2011 the V8 project authors, BSD-3-Clause, https://v8.dev\nICU: Unicode License, https://icu.unicode.org\nMicrosoft WebView2 loader: BSD-3-Clause\n"]
 for p in sorted(meta["packages"], key=lambda p: p["name"]):
     if p["name"] == "asciilive": continue
     text.append(f"\n{'=' * 70}\n{p['name']} {p['version']} | {p['license']} | {p['repository']}\n")
