@@ -1,25 +1,28 @@
 <div align="center">
 
-![ascii//live – live wallpapers for Windows and Android, made entirely of ASCII characters](docs/title.jpg)
+![ascii//live – live wallpapers for Windows, Linux and Android, made entirely of ASCII characters](docs/title.jpg)
 
-118 live wallpapers for your desktop and your phone, built entirely from animated characters –<br>
+128 live wallpapers for your desktop and your phone, built entirely from animated characters –<br>
 and you can extend everything yourself.
 
 [![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?logo=data%3Aimage%2Fsvg%2Bxml%3Bbase64%2CPHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNCAyNCI%2BPHBhdGggZmlsbD0iI2ZmZiIgZD0iTTMgM2g4LjV2OC41SDN6TTEyLjUgM0gyMXY4LjVoLTguNXpNMyAxMi41aDguNVYyMUgzek0xMi41IDEyLjVIMjFWMjFoLTguNXoiLz48L3N2Zz4%3D)](#windows)
+[![Linux](https://img.shields.io/badge/Linux-X11%20%7C%20Wayland-FCC624?logo=linux&logoColor=black)](#linux)
 [![Android](https://img.shields.io/badge/Android-8.0%2B-3DDC84?logo=android&logoColor=white)](#android)
 <br>
 [![Release](https://img.shields.io/github/v/release/samet04/AsciiLive?label=Release&color=2c5282)](https://github.com/samet04/AsciiLive/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/samet04/AsciiLive/total?label=Downloads&logo=github&color=2c5282)](https://github.com/samet04/AsciiLive/releases)
 [![Build](https://img.shields.io/github/actions/workflow/status/samet04/AsciiLive/build.yml?branch=main&label=Build&logo=githubactions&logoColor=white)](https://github.com/samet04/AsciiLive/actions/workflows/build.yml)
 [![.NET](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/download/dotnet/10.0)
+[![Electron](https://img.shields.io/badge/Electron-45-47848F?logo=electron&logoColor=white)](docs/LINUX.md)
 [![Kotlin](https://img.shields.io/badge/Kotlin-2.2-7F52FF?logo=kotlin&logoColor=white)](docs/ANDROID.md)
 <br>
-[![Wallpapers](https://img.shields.io/badge/Wallpapers-118-1f6feb)](#wallpapers)
+[![Wallpapers](https://img.shields.io/badge/Wallpapers-128-1f6feb)](#wallpapers)
 [![Renderer](https://img.shields.io/badge/Renderer-WebGL-0e7490?logo=webgl&logoColor=white)](#performance)
 [![Languages](https://img.shields.io/badge/Languages-13-1f6feb)](#translations)
 [![License](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey)](LICENSE)
 
 **[Download for Windows](https://github.com/samet04/AsciiLive/releases/latest/download/AsciiLive-Setup-win-x64.exe)** ·
+**[Download for Linux](#linux)** ·
 **[Download for Android](https://github.com/samet04/AsciiLive/releases/latest/download/AsciiLive-android.apk)** ·
 **[Website & live demo](https://samet04.github.io/AsciiLive/)** ·
 [Community](https://samet04.github.io/AsciiLive/community/) ·
@@ -37,7 +40,7 @@ and you can extend everything yourself.
 
 - [Wallpapers](#wallpapers)
 - [Features](#features)
-- [Quick start](#quick-start) ([Windows](#windows), [Android](#android))
+- [Quick start](#quick-start) ([Windows](#windows), [Linux](#linux), [Android](#android))
 - [My desktop – the tile editor](#my-desktop--the-tile-editor)
 - [Color themes](#color-themes)
 - [Playlist](#playlist)
@@ -45,6 +48,9 @@ and you can extend everything yourself.
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Lock screen](#lock-screen)
 - [Screen saver](#screen-saver)
+- [Focus mode](#focus-mode)
+- [Mixing scenes and real weather](#mixing-scenes-and-real-weather)
+- [Connecting phone and PC](#connecting-phone-and-pc)
 - [Community wallpapers](#community-wallpapers)
 - [Mouse interaction](#mouse-interaction)
 - [Live wallpapers](#live-wallpapers)
@@ -61,9 +67,9 @@ and you can extend everything yourself.
 
 ## Wallpapers
 
-![Some of the 118 wallpapers](docs/wallpapers.jpg)
+![Some of the 128 wallpapers](docs/wallpapers.jpg)
 
-118 built-in ASCII live wallpapers in thirteen categories:
+128 built-in ASCII live wallpapers in thirteen categories:
 
 | Category | Wallpapers |
 |---|---|
@@ -78,12 +84,12 @@ and you can extend everything yourself.
 | **Drawings** | Rose, stroke by stroke · Flower field, bloom by bloom · Cherry branch in the moonlight · Peacock fanning its tail · Mandala, ring by ring · Riverside skyline · Giant butterfly · Mountain lake, painted (each one is drawn piece by piece in front of you) |
 | **Festive** | Christmas village · Snow globe · New Year's Eve (counts down to midnight, then fireworks) |
 | **Live & interactive** | My desktop (build your own with the editor) · Your text (your name or gamertag made of fire, rain, stars, snow or neon) · Time-of-day landscape · Live weather · Seasons tree · Music visualizer · Clock |
-| **Mouse-interactive** | Pond at night · Firefly swarm · Magnetic field · Cave with a flashlight · Fireworks · Cat · Gravity · Scorpion (follows the cursor, click and its stinger cracks the screen) · Butterfly of Light · Neon Dragon (breathes fire where you click) · Glowing Blossom Tree · Neon Koi · Neon Jellyfish · Neon Spider (runs to where you click) · Phoenix · Neon Owl (never takes its eyes off your cursor) · Neon Whale · Lighthouse in the Storm (click for lightning) · Neon Waterfall · Neon Galaxy · Dandelions |
+| **Mouse-interactive** | Neon Wolf (howls, and its pack answers) · Neon Axolotl · Neon Turtle · Neon Samurai (cuts the screen where you click) · Tree of Time (grows with your clock) · Neon Hummingbird · Neon Cobra (strikes where you click) · Neon Stag · Neon Astronaut · Neon Octopus · Pond at night · Firefly swarm · Magnetic field · Cave with a flashlight · Fireworks · Cat · Gravity · Scorpion (follows the cursor, click and its stinger cracks the screen) · Butterfly of Light · Neon Dragon (breathes fire where you click) · Glowing Blossom Tree · Neon Koi · Neon Jellyfish · Neon Spider (runs to where you click) · Phoenix · Neon Owl (never takes its eyes off your cursor) · Neon Whale · Lighthouse in the Storm (click for lightning) · Neon Waterfall · Neon Galaxy · Dandelions |
 | **Animations** | Digital rain · Hyperspace · Torus · Game of Life · Plasma · Your text · Clockwork · Kaleidoscope · Ink in water |
 
 ## Features
 
-Everything here describes the Windows app. What the Android app can do is in [docs/ANDROID.md](docs/ANDROID.md).
+Everything here describes the Windows app. The Linux app can do almost all of it, see [docs/LINUX.md](docs/LINUX.md#what-is-different). What the Android app can do is in [docs/ANDROID.md](docs/ANDROID.md).
 
 - **Tile editor** – build your own wallpaper from a clock, calendar, weather, world clock, notes, pomodoro timer, now playing, system monitor and more – in pure ASCII or with Unicode blocks
 - **Share layouts** – save your desktop as a small `.asciilive` file, import others, browse the [community gallery](https://samet04.github.io/AsciiLive/community/)
@@ -92,6 +98,11 @@ Everything here describes the Windows app. What the Android app can do is in [do
 - **Save clips** – any wallpaper as an MP4 or GIF with one click, landscape, portrait or square
 - **Screen saver** – every wallpaper also works as a Windows screen saver
 - **One image across all monitors** – the dragon flies from one screen to the next
+- **Focus mode** – a timer runs inside the wallpaper: while you work, every scene turns calm and dark, in the break it comes alive
+- **Mix** – lay rain, snow, fog, a thunderstorm, fireflies, autumn leaves or shooting stars over any wallpaper, or combine two whole scenes
+- **Weather in every scene** – if it rains where you are, it rains in the wallpaper
+- **Depth** – near things move more than far ones, with the mouse on the PC and with the gyroscope on the phone
+- **Connect phone and PC** – transfer favorites and settings with a QR code, without an account and without a server
 - **Color themes** – recolor every wallpaper with one click: amber, matrix green, your Windows accent color or any color you like
 - **Day and night** – one wallpaper by day, another by night, at fixed times or at sunrise and sunset
 - **Playlist** – changes the wallpaper automatically (every few minutes, hourly, daily or at every start), in order or shuffled, optionally a different one per monitor
@@ -112,7 +123,7 @@ Everything here describes the Windows app. What the Android app can do is in [do
 - **Behind the desktop icons** – icons and the right-click menu keep working, including the new desktop layout of **Windows 11 24H2**
 - **Custom wallpapers** in HTML/JavaScript with a small ASCII engine – see [docs/CUSTOM-WALLPAPERS.md](docs/CUSTOM-WALLPAPERS.md)
 
-![The gallery on Windows and on Android](docs/gallery.jpg)
+![The gallery on the PC and on Android](docs/gallery.jpg)
 
 ## Quick start
 
@@ -129,13 +140,22 @@ Everything here describes the Windows app. What the Android app can do is in [do
 
 AsciiLive keeps running in the system tray. Left-click the icon to open the gallery, right-click for a menu (pause, change wallpaper per monitor, check for updates, exit).
 
+### Linux
+
+![AsciiLive on Ubuntu with GNOME, on KDE Plasma and on i3](docs/linux.jpg)
+
+- **Ubuntu, Mint, Debian:** download [`AsciiLive-linux-amd64.deb`](https://github.com/samet04/AsciiLive/releases/latest/download/AsciiLive-linux-amd64.deb) and run `sudo apt install ./AsciiLive-linux-amd64.deb`
+- **Everything else:** download [`AsciiLive-linux-x86_64.AppImage`](https://github.com/samet04/AsciiLive/releases/latest/download/AsciiLive-linux-x86_64.AppImage), make it executable and start it
+
+Runs on GNOME, KDE Plasma, Xfce, i3 and other desktops with X11 or Wayland. Sway, Hyprland and COSMIC need two small packages. Right-click the wallpaper for the menu. Which desktop can do what, and the commands: [docs/LINUX.md](docs/LINUX.md).
+
 ### Android
 
 1. Download **`AsciiLive-android.apk`** from the [latest release](https://github.com/samet04/AsciiLive/releases/latest) on your phone and open it.
 2. Allow your browser to install the app when Android asks. The app is not in the Play Store, so Google Play Protect may show a warning.
 3. Open **ascii live**, pick a wallpaper, tap **"Set as wallpaper"** and choose the home screen, or home and lock screen.
 
-Requires Android 8.0 or later. All wallpapers are included and react to taps and swipes on the home screen. The tile editor, pets, clips, photo and video import and the community gallery are only in the Windows app. Details: [docs/ANDROID.md](docs/ANDROID.md).
+Requires Android 8.0 or later. All wallpapers are included and react to taps and swipes on the home screen. The tile editor, pets, clips, photo and video import and the community gallery are only on the PC. Details: [docs/ANDROID.md](docs/ANDROID.md).
 
 ## My desktop – the tile editor
 
@@ -207,6 +227,22 @@ Work anywhere in Windows, even when the gallery is closed:
 
 **Settings → Screen saver** registers AsciiLive as your Windows screen saver (for your user only, no admin rights). Pick a wallpaper, the current one or a different one each time, and when it starts. Any key, click or mouse movement ends it. Uninstalling AsciiLive removes the entry again.
 
+## Focus mode
+
+The clock button at the top of the gallery (or the tray menu) starts a timer that alternates between work and break. It is drawn into the wallpaper itself. While you work, the scene slows down to a third of its speed, gets darker and draws at most 16 frames per second. In the break, everything speeds up and small lights drift through the picture. AsciiLive tells you when a phase ends, even if the desktop is covered. The *Pomodoro* tile in "My desktop" is independent of this.
+
+## Mixing scenes and real weather
+
+Under **Mix** in the settings of a wallpaper you can add an **effect over the scene** (rain, thunderstorm, snow, fog, fireflies, autumn leaves, shooting stars) and a **second scene** that is laid over the first one as light. Rain bounces off the cursor, and you can wipe away the snow at the bottom. Two scenes need roughly twice the power of one.
+
+**Settings → Effects → Weather in every scene** picks the effect by itself. The app asks [Open-Meteo](https://open-meteo.com) every 15 minutes and passes only the weather code and the wind on to the wallpapers, never your location. **Depth** in the same place lets the scene follow the mouse.
+
+## Connecting phone and PC
+
+**Settings → Connect phone and PC** shows a QR code. Scan it with the camera app of your phone, open the link in ascii live and confirm what to take over: favorites (the playlist on the PC), adjusted wallpapers, colors and the current wallpaper. In the other direction, the phone shares a link that you paste into the same place on the PC.
+
+Everything is inside the code. The link points to the project page, but the content is behind the `#`, a part browsers never send to a server. Your place for the weather, notes, tile layouts and your own photos and videos are not included.
+
 ## Community wallpapers
 
 The **Community** page in the gallery shows wallpapers and layouts made by other people. A wallpaper is program code that runs on your PC, so there is always some risk, and AsciiLive asks you to confirm that before every download. Submissions are read before they are listed, but **there is no guarantee**. Only download wallpapers from people you trust.
@@ -241,9 +277,9 @@ AsciiLive checks for a new version at startup and every 6 hours, with a single r
 <details>
 <summary>Publishing a new version</summary>
 
-After adding or changing a wallpaper, run `python tools/build_ui_thumbs.py` once to refresh the gallery previews in `ui/thumbs`. Raise `<Version>` in `src/AsciiLive/AsciiLive.csproj`, push, and create a release with the matching tag (e.g. `v1.8.1`). The GitHub Action builds `AsciiLive-win-x64.zip` and the installer `AsciiLive-Setup-win-x64.exe` and attaches both; the release text appears in the update window. Installed copies update themselves with the installer (`installer/Setup/Updater.cs`), portable copies download the ZIP. The updater looks for an asset named `AsciiLive-Setup….exe`, so keep that name.
+After adding or changing a wallpaper, run `python tools/build_ui_thumbs.py` once to refresh the gallery previews in `ui/thumbs`. Raise `<Version>` in `src/AsciiLive/AsciiLive.csproj`, push, and create a release with the matching tag (e.g. `v1.9.0`). The GitHub Action builds `AsciiLive-win-x64.zip` and the installer `AsciiLive-Setup-win-x64.exe` and attaches both; the release text appears in the update window. Installed copies update themselves with the installer (`installer/Setup/Updater.cs`), portable copies download the ZIP. The updater looks for an asset named `AsciiLive-Setup….exe`, so keep that name.
 
-**winget:** after publishing, `python tools/make_winget.py 1.8.1 <installer.exe>` writes the manifests for a pull request to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs). Use the installer file from the release itself, because the manifest contains its checksum.
+**winget:** after publishing, `python tools/make_winget.py 1.9.0 <installer.exe>` writes the manifests for a pull request to [microsoft/winget-pkgs](https://github.com/microsoft/winget-pkgs). Use the installer file from the release itself, because the manifest contains its checksum.
 
 </details>
 
@@ -291,8 +327,8 @@ dotnet publish src/AsciiLive/AsciiLive.csproj -c Release -r win-x64 --self-conta
 
 ```powershell
 dotnet build installer/Setup/AsciiLiveSetup.csproj -c Release -o dist/setup-stub
-pwsh tools/pack-installer.ps1 -Stub dist/setup-stub/AsciiLiveSetup.exe -Source dist/AsciiLive -Version 1.8.1 -Out dist/AsciiLive-Setup-win-x64.exe
-# or: python tools/pack_installer.py dist/setup-stub/AsciiLiveSetup.exe dist/AsciiLive 1.8.1 dist/AsciiLive-Setup-win-x64.exe
+pwsh tools/pack-installer.ps1 -Stub dist/setup-stub/AsciiLiveSetup.exe -Source dist/AsciiLive -Version 1.9.0 -Out dist/AsciiLive-Setup-win-x64.exe
+# or: python tools/pack_installer.py dist/setup-stub/AsciiLiveSetup.exe dist/AsciiLive 1.9.0 dist/AsciiLive-Setup-win-x64.exe
 ```
 
 It installs into `%LOCALAPPDATA%\Programs\AsciiLive` (no admin rights), adds a Start menu entry, optionally a desktop shortcut and autostart, registers itself under *Settings → Apps* and asks a running AsciiLive to close before updating. `/S` installs or uninstalls silently. `--preview <folder>` renders all pages as PNG files (also works with Mono on Linux).
@@ -323,10 +359,14 @@ AsciiLive/
 │  ├─ Updates/               update check and update window
 │  ├─ Wallpapers/            library (folders with wallpaper.json) and photo/video import
 │  └─ Settings/              settings.json, autostart, app texts (Loc.cs)
+├─ linux/                    Linux app (Electron), see docs/LINUX.md
+├─ android/                  Android app (Kotlin), see docs/ANDROID.md
 ├─ ui/                       gallery UI (HTML/CSS/JS)
 ├─ wallpapers/
 │  ├─ _shared/ascii.js       ASCII render engine used by all wallpapers
 │  ├─ _shared/scene.js       scene building blocks: sky, stars, mountains, trees, rain, snow, pointer …
+│  ├─ _shared/extra.js       layer over every scene: weather, effects, second scene, focus timer
+│  ├─ _shared/neon.js        toolbox for the neon creatures (on top of rig.js)
 │  ├─ _shared/livescape.js   live landscape (time, sun position, moon phase, weather)
 │  ├─ _shared/photo.js       photo → animated ASCII art
 │  ├─ _shared/deep.js        real 3D scenes, matched to characters
@@ -407,6 +447,9 @@ Wallpapers receive the language as `?lang=` and can read it from `AsciiLive.lang
 - [x] Pets, clips, screen saver, one image across all monitors
 - [x] Community gallery in the app
 - [x] Android app
+- [x] Linux app
+- [x] Focus mode, mixing scenes, weather in every scene
+- [x] Transfer between phone and PC by QR code
 - [ ] `winget install`
 
 ## Contributing

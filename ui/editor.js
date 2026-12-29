@@ -231,6 +231,7 @@
   function buildFields(form, fields, obj, onChange) {
     form.textContent = "";
     for (const f of fields) {
+      if (f.key === "autoPlace" && I18N.variant === "Linux") continue; // dort zählt der Ortsname
       if (f.when && Object.keys(f.when).some((k) => (typeof f.when[k] === "boolean" ? !!obj[k] : obj[k]) !== f.when[k])) continue;
       const row = document.createElement("div");
       row.className = "prop";

@@ -58,18 +58,45 @@ jobs:
             dist/AsciiLive-win-x64.zip
             dist/AsciiLive-Setup-win-x64.exe
 
+  linux:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: linux } }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Pakete holen und auf bekannte Sicherheitslücken prüfen
+        run: |
+          npm ci --no-fund
+          npm audit --omit=dev
+
+      - name: Testen
+        run: npm test
+
+      - name: AppImage und deb bauen
+        run: npm run dist
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: AsciiLive-linux
+          path: |
+            linux/dist/AsciiLive-linux-x86_64.AppImage
+            linux/dist/AsciiLive-linux-amd64.deb
+
   # Eigener Job mit Schreibrecht: Er führt keinen Code aus dem Repository aus, sondern hängt nur die fertigen Dateien an.
   release:
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: build
+    needs: [ build, linux ]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: AsciiLive-win-x64
+          pattern: AsciiLive-*
           path: dist
+          merge-multiple: true
       - name: Dateien an das Release hängen
         env:
           GH_TOKEN: ${{ github.token }}
@@ -77,4 +104,4 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --verify-tag --title "AsciiLive ${TAG#v}" --notes ""
-          gh release upload "$TAG" dist/AsciiLive-win-x64.zip dist/AsciiLive-Setup-win-x64.exe --clobber
+          gh release upload "$TAG" dist/AsciiLive-win-x64.zip dist/AsciiLive-Setup-win-x64.exe dist/AsciiLive-linux-x86_64.AppImage dist/AsciiLive-linux-amd64.deb --clobber

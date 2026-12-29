@@ -21,8 +21,8 @@ android {
         applicationId = "io.github.samet04.asciilive"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.8.1"
+        versionCode = 4
+        versionName = "1.9.0"
     }
     signingConfigs {
         if (keys.isNotEmpty()) create("release") {
@@ -54,13 +54,14 @@ android {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 /**
- * Übernimmt die Wallpaper und die Übersetzungen direkt aus dem Repository (../wallpapers, ../ui/i18n.js).
+ * Übernimmt die Wallpaper und die Übersetzungen direkt aus dem Repository (../wallpapers, ../ui/i18n.js, ../ui/connect.js).
  * Es gibt also keine zweite Kopie: Ein neuer Hintergrund ist beim nächsten Bauen automatisch in der App.
  * Zusätzlich entsteht wallpapers.json mit allen Manifesten für die Galerie.
  */
 abstract class SharedAssets : DefaultTask() {
     @get:InputDirectory @get:PathSensitive(PathSensitivity.RELATIVE) abstract val wallpapers: DirectoryProperty
     @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val i18n: RegularFileProperty
+    @get:InputFile @get:PathSensitive(PathSensitivity.NONE) abstract val connect: RegularFileProperty
     @get:OutputDirectory abstract val out: DirectoryProperty
     @get:Inject abstract val fs: FileSystemOperations
 
@@ -70,6 +71,7 @@ abstract class SharedAssets : DefaultTask() {
             into(out)
             from(wallpapers) { into("wallpapers"); exclude("_video/**", "_vorlage/**", "**/clip.js", "**/video.js", "**/photo.js", "**/*.md") }
             from(i18n) { into("app") }
+            from(connect) { into("app") }
         }
         val list = wallpapers.get().asFile.listFiles()!!
             .filter { it.isDirectory && !it.name.startsWith("_") && File(it, "wallpaper.json").exists() }
@@ -86,5 +88,6 @@ abstract class SharedAssets : DefaultTask() {
 val sharedAssets = tasks.register<SharedAssets>("sharedAssets") {
     wallpapers.set(rootProject.layout.projectDirectory.dir("../wallpapers"))
     i18n.set(rootProject.layout.projectDirectory.file("../ui/i18n.js"))
+    connect.set(rootProject.layout.projectDirectory.file("../ui/connect.js"))
 }
 androidComponents.onVariants { it.sources.assets?.addGeneratedSourceDirectory(sharedAssets, SharedAssets::out) }

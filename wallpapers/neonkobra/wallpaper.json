@@ -1,0 +1,341 @@
+{
+  "name": "Neon-Kobra",
+  "description": "Eine Kobra richtet sich auf und wiegt sich im Takt deiner Maus. Klickst du, schnellt sie genau dorthin vor, und Gift sprüht in alle Richtungen.",
+  "category": "Maus-Interaktiv",
+  "author": "AsciiLive",
+  "version": "1.0.0",
+  "tags": [
+    "kobra",
+    "schlange",
+    "wüste",
+    "neon"
+  ],
+  "entry": "index.html",
+  "heavy": true,
+  "mouse": true,
+  "free": true,
+  "properties": {
+    "color": {
+      "type": "select",
+      "label": "Farbe",
+      "default": "gift",
+      "options": [
+        {
+          "value": "gift",
+          "label": "Grün"
+        },
+        {
+          "value": "gold",
+          "label": "Gold"
+        },
+        {
+          "value": "eis",
+          "label": "Eis"
+        },
+        {
+          "value": "magenta",
+          "label": "Rosa"
+        }
+      ]
+    },
+    "size": {
+      "type": "slider",
+      "label": "Größe",
+      "min": 0.6,
+      "max": 1.4,
+      "step": 0.1,
+      "default": 1
+    },
+    "code": {
+      "type": "bool",
+      "label": "Code im Hintergrund",
+      "default": true
+    },
+    "fontSize": {
+      "type": "slider",
+      "label": "Zeichengröße (px)",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "default": 16
+    },
+    "glow": {
+      "type": "slider",
+      "label": "Leuchten",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "default": 0.6
+    },
+    "speed": {
+      "type": "slider",
+      "label": "Geschwindigkeit",
+      "min": 0.3,
+      "max": 2,
+      "step": 0.1,
+      "default": 1
+    },
+    "fps": {
+      "type": "slider",
+      "label": "Max. FPS",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "default": 40
+    }
+  },
+  "i18n": {
+    "en": {
+      "name": "Neon Cobra",
+      "description": "A cobra rears up and sways in time with your mouse. Click and it strikes at that very spot, spraying venom in all directions.",
+      "labels": {
+        "color": "Color",
+        "size": "Size",
+        "code": "Code in the background",
+        "fontSize": "Character size (px)",
+        "glow": "Glow",
+        "speed": "Speed",
+        "fps": "Max. FPS"
+      },
+      "options": {
+        "color": {
+          "gift": "Green",
+          "gold": "Gold",
+          "eis": "Ice",
+          "magenta": "Pink"
+        }
+      }
+    },
+    "tr": {
+      "name": "Neon Kobra",
+      "description": "Bir kobra doğrulur ve farenin ritmiyle salınır. Tıkladığında tam oraya atılır ve zehri her yana saçılır.",
+      "labels": {
+        "color": "Renk",
+        "size": "Boyut",
+        "code": "Arka planda kod",
+        "fontSize": "Karakter boyutu (px)",
+        "glow": "Parıltı",
+        "speed": "Hız",
+        "fps": "Maks. FPS"
+      },
+      "options": {
+        "color": {
+          "gift": "Yeşil",
+          "gold": "Altın",
+          "eis": "Buz",
+          "magenta": "Pembe"
+        }
+      }
+    },
+    "es": {
+      "name": "Cobra de neón",
+      "description": "Una cobra se alza y se mece al compás de tu ratón. Haz clic y ataca justo ahí, salpicando veneno en todas direcciones.",
+      "labels": {
+        "color": "Color",
+        "size": "Tamaño",
+        "code": "Código en el fondo",
+        "fontSize": "Tamaño de carácter (px)",
+        "glow": "Resplandor",
+        "speed": "Velocidad",
+        "fps": "FPS máx."
+      },
+      "options": {
+        "color": {
+          "gift": "Verde",
+          "gold": "Dorado",
+          "eis": "Hielo",
+          "magenta": "Rosa"
+        }
+      }
+    },
+    "fr": {
+      "name": "Cobra néon",
+      "description": "Un cobra se dresse et se balance au rythme de votre souris. Cliquez : il frappe exactement là et son venin gicle de tous côtés.",
+      "labels": {
+        "color": "Couleur",
+        "size": "Taille",
+        "code": "Code en arrière-plan",
+        "fontSize": "Taille des caractères (px)",
+        "glow": "Lueur",
+        "speed": "Vitesse",
+        "fps": "IPS max."
+      },
+      "options": {
+        "color": {
+          "gift": "Vert",
+          "gold": "Or",
+          "eis": "Glace",
+          "magenta": "Rose"
+        }
+      }
+    },
+    "it": {
+      "name": "Cobra al neon",
+      "description": "Un cobra si erge e ondeggia al ritmo del mouse. Fai clic e colpisce proprio lì, schizzando veleno in ogni direzione.",
+      "labels": {
+        "color": "Colore",
+        "size": "Dimensione",
+        "code": "Codice sullo sfondo",
+        "fontSize": "Dimensione caratteri (px)",
+        "glow": "Bagliore",
+        "speed": "Velocità",
+        "fps": "FPS max"
+      },
+      "options": {
+        "color": {
+          "gift": "Verde",
+          "gold": "Oro",
+          "eis": "Ghiaccio",
+          "magenta": "Rosa"
+        }
+      }
+    },
+    "pt": {
+      "name": "Naja neon",
+      "description": "Uma naja se ergue e balança no ritmo do mouse. Clique e ela dá o bote exatamente ali, espirrando veneno para todos os lados.",
+      "labels": {
+        "color": "Cor",
+        "size": "Tamanho",
+        "code": "Código ao fundo",
+        "fontSize": "Tamanho dos caracteres (px)",
+        "glow": "Luminosidade",
+        "speed": "Velocidade",
+        "fps": "FPS máx."
+      },
+      "options": {
+        "color": {
+          "gift": "Verde",
+          "gold": "Dourado",
+          "eis": "Gelo",
+          "magenta": "Rosa"
+        }
+      }
+    },
+    "nl": {
+      "name": "Neoncobra",
+      "description": "Een cobra richt zich op en wiegt mee met je muis. Klik en hij haalt precies daar uit, waarbij gif alle kanten op spat.",
+      "labels": {
+        "color": "Kleur",
+        "size": "Grootte",
+        "code": "Code op de achtergrond",
+        "fontSize": "Tekengrootte (px)",
+        "glow": "Gloed",
+        "speed": "Snelheid",
+        "fps": "Max. FPS"
+      },
+      "options": {
+        "color": {
+          "gift": "Groen",
+          "gold": "Goud",
+          "eis": "IJs",
+          "magenta": "Roze"
+        }
+      }
+    },
+    "pl": {
+      "name": "Neonowa kobra",
+      "description": "Kobra unosi się i kołysze w rytm myszy. Kliknij, a zaatakuje dokładnie to miejsce, rozpryskując jad na wszystkie strony.",
+      "labels": {
+        "color": "Kolor",
+        "size": "Rozmiar",
+        "code": "Kod w tle",
+        "fontSize": "Rozmiar znaków (px)",
+        "glow": "Poświata",
+        "speed": "Prędkość",
+        "fps": "Maks. FPS"
+      },
+      "options": {
+        "color": {
+          "gift": "Zielony",
+          "gold": "Złoty",
+          "eis": "Lód",
+          "magenta": "Różowy"
+        }
+      }
+    },
+    "ru": {
+      "name": "Неоновая кобра",
+      "description": "Кобра поднимается и раскачивается в такт мыши. Щёлкните, и она бросится точно туда, разбрызгивая яд во все стороны.",
+      "labels": {
+        "color": "Цвет",
+        "size": "Размер",
+        "code": "Код на фоне",
+        "fontSize": "Размер символов (px)",
+        "glow": "Свечение",
+        "speed": "Скорость",
+        "fps": "Макс. FPS"
+      },
+      "options": {
+        "color": {
+          "gift": "Зелёный",
+          "gold": "Золотой",
+          "eis": "Лёд",
+          "magenta": "Розовый"
+        }
+      }
+    },
+    "ja": {
+      "name": "ネオンコブラ",
+      "description": "コブラが鎌首をもたげ、マウスに合わせてゆらゆら揺れます。クリックするとその場所へ飛びかかり、毒が四方に飛び散ります。",
+      "labels": {
+        "color": "色",
+        "size": "サイズ",
+        "code": "背景のコード",
+        "fontSize": "文字サイズ(px)",
+        "glow": "発光",
+        "speed": "速度",
+        "fps": "最大FPS"
+      },
+      "options": {
+        "color": {
+          "gift": "緑",
+          "gold": "ゴールド",
+          "eis": "氷",
+          "magenta": "ピンク"
+        }
+      }
+    },
+    "ko": {
+      "name": "네온 코브라",
+      "description": "코브라가 몸을 일으켜 마우스의 움직임에 맞춰 흔들립니다. 클릭하면 바로 그곳을 덮치고 독이 사방으로 튑니다.",
+      "labels": {
+        "color": "색",
+        "size": "크기",
+        "code": "배경 코드",
+        "fontSize": "문자 크기 (px)",
+        "glow": "빛 번짐",
+        "speed": "속도",
+        "fps": "최대 FPS"
+      },
+      "options": {
+        "color": {
+          "gift": "녹색",
+          "gold": "금색",
+          "eis": "얼음",
+          "magenta": "분홍"
+        }
+      }
+    },
+    "zh": {
+      "name": "霓虹眼镜蛇",
+      "description": "眼镜蛇昂首而立，随鼠标的节奏摇摆。点击时它会猛然扑向该处，毒液四溅。",
+      "labels": {
+        "color": "颜色",
+        "size": "大小",
+        "code": "背景代码",
+        "fontSize": "字符大小(px)",
+        "glow": "发光",
+        "speed": "速度",
+        "fps": "最大 FPS"
+      },
+      "options": {
+        "color": {
+          "gift": "绿色",
+          "gold": "金色",
+          "eis": "冰",
+          "magenta": "粉色"
+        }
+      }
+    }
+  }
+}

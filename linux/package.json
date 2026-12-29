@@ -1,0 +1,15 @@
+{
+  "name": "asciilive",
+  "productName": "AsciiLive",
+  "desktopName": "asciilive.desktop",
+  "version": "1.9.0",
+  "description": "ASCII live wallpapers for the Linux desktop",
+  "homepage": "https://samet04.github.io/AsciiLive/",
+  "author": { "name": "Samet Azak", "email": "123873234+samet04@users.noreply.github.com" },
+  "license": "CC-BY-NC-SA-4.0",
+  "private": true,
+  "main": "src/main.js",
+  "scripts": { "start": "electron .", "test": "node --test test/linux.test.js", "dist": "electron-builder --linux --publish never" },
+  "dependencies": { "x11": "4.4.1" },
+  "devDependencies": { "electron": "45.8.2", "electron-builder": "26.18.0" }
+}

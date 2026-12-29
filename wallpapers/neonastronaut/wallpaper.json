@@ -1,0 +1,341 @@
+{
+  "name": "Neon-Astronaut",
+  "description": "Ein Astronaut treibt schwerelos vor einem Ringplaneten und schwebt deiner Maus nach. Klickst du, wird dort ein Stern geboren, und er zündet seine Düsen.",
+  "category": "Maus-Interaktiv",
+  "author": "AsciiLive",
+  "version": "1.0.0",
+  "tags": [
+    "astronaut",
+    "weltall",
+    "planet",
+    "neon"
+  ],
+  "entry": "index.html",
+  "heavy": true,
+  "mouse": true,
+  "free": true,
+  "properties": {
+    "color": {
+      "type": "select",
+      "label": "Farbe",
+      "default": "orbit",
+      "options": [
+        {
+          "value": "orbit",
+          "label": "Blau"
+        },
+        {
+          "value": "mars",
+          "label": "Orange"
+        },
+        {
+          "value": "aurora",
+          "label": "Türkis"
+        },
+        {
+          "value": "violett",
+          "label": "Violett"
+        }
+      ]
+    },
+    "size": {
+      "type": "slider",
+      "label": "Größe",
+      "min": 0.6,
+      "max": 1.4,
+      "step": 0.1,
+      "default": 1
+    },
+    "code": {
+      "type": "bool",
+      "label": "Code im Hintergrund",
+      "default": true
+    },
+    "fontSize": {
+      "type": "slider",
+      "label": "Zeichengröße (px)",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "default": 16
+    },
+    "glow": {
+      "type": "slider",
+      "label": "Leuchten",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "default": 0.6
+    },
+    "speed": {
+      "type": "slider",
+      "label": "Geschwindigkeit",
+      "min": 0.3,
+      "max": 2,
+      "step": 0.1,
+      "default": 1
+    },
+    "fps": {
+      "type": "slider",
+      "label": "Max. FPS",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "default": 40
+    }
+  },
+  "i18n": {
+    "en": {
+      "name": "Neon Astronaut",
+      "description": "An astronaut drifts weightlessly before a ringed planet and floats after your mouse. Click and a star is born there, and he fires his thrusters.",
+      "labels": {
+        "color": "Color",
+        "size": "Size",
+        "code": "Code in the background",
+        "fontSize": "Character size (px)",
+        "glow": "Glow",
+        "speed": "Speed",
+        "fps": "Max. FPS"
+      },
+      "options": {
+        "color": {
+          "orbit": "Blue",
+          "mars": "Orange",
+          "aurora": "Turquoise",
+          "violett": "Violet"
+        }
+      }
+    },
+    "tr": {
+      "name": "Neon Astronot",
+      "description": "Bir astronot halkalı bir gezegenin önünde ağırlıksız süzülür ve fareni takip eder. Tıkladığın yerde bir yıldız doğar ve o iticilerini ateşler.",
+      "labels": {
+        "color": "Renk",
+        "size": "Boyut",
+        "code": "Arka planda kod",
+        "fontSize": "Karakter boyutu (px)",
+        "glow": "Parıltı",
+        "speed": "Hız",
+        "fps": "Maks. FPS"
+      },
+      "options": {
+        "color": {
+          "orbit": "Mavi",
+          "mars": "Turuncu",
+          "aurora": "Turkuaz",
+          "violett": "Mor"
+        }
+      }
+    },
+    "es": {
+      "name": "Astronauta de neón",
+      "description": "Un astronauta flota ingrávido ante un planeta con anillos y sigue tu ratón. Haz clic y ahí nace una estrella: él enciende sus propulsores.",
+      "labels": {
+        "color": "Color",
+        "size": "Tamaño",
+        "code": "Código en el fondo",
+        "fontSize": "Tamaño de carácter (px)",
+        "glow": "Resplandor",
+        "speed": "Velocidad",
+        "fps": "FPS máx."
+      },
+      "options": {
+        "color": {
+          "orbit": "Azul",
+          "mars": "Naranja",
+          "aurora": "Turquesa",
+          "violett": "Violeta"
+        }
+      }
+    },
+    "fr": {
+      "name": "Astronaute néon",
+      "description": "Un astronaute flotte en apesanteur devant une planète à anneaux et suit votre souris. Cliquez : une étoile y naît et il allume ses propulseurs.",
+      "labels": {
+        "color": "Couleur",
+        "size": "Taille",
+        "code": "Code en arrière-plan",
+        "fontSize": "Taille des caractères (px)",
+        "glow": "Lueur",
+        "speed": "Vitesse",
+        "fps": "IPS max."
+      },
+      "options": {
+        "color": {
+          "orbit": "Bleu",
+          "mars": "Orange",
+          "aurora": "Turquoise",
+          "violett": "Violet"
+        }
+      }
+    },
+    "it": {
+      "name": "Astronauta al neon",
+      "description": "Un astronauta fluttua senza peso davanti a un pianeta con gli anelli e segue il mouse. Fai clic: lì nasce una stella e lui accende i propulsori.",
+      "labels": {
+        "color": "Colore",
+        "size": "Dimensione",
+        "code": "Codice sullo sfondo",
+        "fontSize": "Dimensione caratteri (px)",
+        "glow": "Bagliore",
+        "speed": "Velocità",
+        "fps": "FPS max"
+      },
+      "options": {
+        "color": {
+          "orbit": "Blu",
+          "mars": "Arancione",
+          "aurora": "Turchese",
+          "violett": "Viola"
+        }
+      }
+    },
+    "pt": {
+      "name": "Astronauta neon",
+      "description": "Um astronauta flutua sem peso diante de um planeta com anéis e segue o mouse. Clique e ali nasce uma estrela, e ele aciona os propulsores.",
+      "labels": {
+        "color": "Cor",
+        "size": "Tamanho",
+        "code": "Código ao fundo",
+        "fontSize": "Tamanho dos caracteres (px)",
+        "glow": "Luminosidade",
+        "speed": "Velocidade",
+        "fps": "FPS máx."
+      },
+      "options": {
+        "color": {
+          "orbit": "Azul",
+          "mars": "Laranja",
+          "aurora": "Turquesa",
+          "violett": "Violeta"
+        }
+      }
+    },
+    "nl": {
+      "name": "Neonastronaut",
+      "description": "Een astronaut zweeft gewichtloos voor een ringplaneet en volgt je muis. Klik en daar wordt een ster geboren, waarna hij zijn stuwraketten ontsteekt.",
+      "labels": {
+        "color": "Kleur",
+        "size": "Grootte",
+        "code": "Code op de achtergrond",
+        "fontSize": "Tekengrootte (px)",
+        "glow": "Gloed",
+        "speed": "Snelheid",
+        "fps": "Max. FPS"
+      },
+      "options": {
+        "color": {
+          "orbit": "Blauw",
+          "mars": "Oranje",
+          "aurora": "Turquoise",
+          "violett": "Violet"
+        }
+      }
+    },
+    "pl": {
+      "name": "Neonowy astronauta",
+      "description": "Astronauta unosi się w stanie nieważkości przed planetą z pierścieniami i podąża za myszą. Kliknij, a narodzi się tam gwiazda, on zaś odpali silniki.",
+      "labels": {
+        "color": "Kolor",
+        "size": "Rozmiar",
+        "code": "Kod w tle",
+        "fontSize": "Rozmiar znaków (px)",
+        "glow": "Poświata",
+        "speed": "Prędkość",
+        "fps": "Maks. FPS"
+      },
+      "options": {
+        "color": {
+          "orbit": "Niebieski",
+          "mars": "Pomarańczowy",
+          "aurora": "Turkus",
+          "violett": "Fioletowy"
+        }
+      }
+    },
+    "ru": {
+      "name": "Неоновый астронавт",
+      "description": "Астронавт парит в невесомости перед планетой с кольцами и следует за мышью. Щёлкните, и там родится звезда, а он включит двигатели.",
+      "labels": {
+        "color": "Цвет",
+        "size": "Размер",
+        "code": "Код на фоне",
+        "fontSize": "Размер символов (px)",
+        "glow": "Свечение",
+        "speed": "Скорость",
+        "fps": "Макс. FPS"
+      },
+      "options": {
+        "color": {
+          "orbit": "Синий",
+          "mars": "Оранжевый",
+          "aurora": "Бирюзовый",
+          "violett": "Фиолетовый"
+        }
+      }
+    },
+    "ja": {
+      "name": "ネオン宇宙飛行士",
+      "description": "輪のある惑星の前を漂う宇宙飛行士が、マウスを追ってふわりと進みます。クリックするとそこに星が生まれ、スラスターを噴かします。",
+      "labels": {
+        "color": "色",
+        "size": "サイズ",
+        "code": "背景のコード",
+        "fontSize": "文字サイズ(px)",
+        "glow": "発光",
+        "speed": "速度",
+        "fps": "最大FPS"
+      },
+      "options": {
+        "color": {
+          "orbit": "ブルー",
+          "mars": "オレンジ",
+          "aurora": "ターコイズ",
+          "violett": "バイオレット"
+        }
+      }
+    },
+    "ko": {
+      "name": "네온 우주비행사",
+      "description": "고리 행성 앞을 무중력으로 떠다니는 우주비행사가 마우스를 따라옵니다. 클릭하면 그곳에 별이 태어나고 추진기를 켭니다.",
+      "labels": {
+        "color": "색",
+        "size": "크기",
+        "code": "배경 코드",
+        "fontSize": "문자 크기 (px)",
+        "glow": "빛 번짐",
+        "speed": "속도",
+        "fps": "최대 FPS"
+      },
+      "options": {
+        "color": {
+          "orbit": "파랑",
+          "mars": "주황",
+          "aurora": "청록",
+          "violett": "보라색"
+        }
+      }
+    },
+    "zh": {
+      "name": "霓虹宇航员",
+      "description": "宇航员在带环行星前失重漂浮，跟随你的鼠标。点击处会诞生一颗星，他随即点燃推进器。",
+      "labels": {
+        "color": "颜色",
+        "size": "大小",
+        "code": "背景代码",
+        "fontSize": "字符大小(px)",
+        "glow": "发光",
+        "speed": "速度",
+        "fps": "最大 FPS"
+      },
+      "options": {
+        "color": {
+          "orbit": "蓝色",
+          "mars": "橙色",
+          "aurora": "青绿",
+          "violett": "紫罗兰"
+        }
+      }
+    }
+  }
+}

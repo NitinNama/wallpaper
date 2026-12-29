@@ -29,6 +29,17 @@ def csharp(src, dest, ns, cls, where=""):
 
 a = csharp(("src", "AsciiLive", "Settings", "Loc.cs"), ("src", "AsciiLive", "Settings", "LocMore.cs"), "AsciiLive.Settings", "LocMore")
 b = csharp(("installer", "Setup", "Strings.cs"), ("installer", "Setup", "StringsMore.cs"), "AsciiLiveSetup", "StringsMore", "setup")
+# Linux-App: dieselben Texte wie unter Windows, dazu die eigenen aus linux_strings.py
+import linux_strings
+SKIP = ("webview2Missing", "error", "errorLog", "noDesktop", "testWindow", "saverFailed", "locationDenied", "locationFailed", "setLockScreen", "lockDone", "lockFailed", "lockNoWallpaper", "confirmDelete")
+lin = {l: {} for l in linux_strings.LANGS}
+for key, arr in re.findall(r'\["(\w+)"\] = new\[\] \{(.*?)\},?\s*(?=\n)', read("src", "AsciiLive", "Settings", "Loc.cs"), re.S):
+    if key in SKIP: continue
+    five = [json.loads('"' + x + '"') for x in re.findall(LIT, arr)]
+    for i, l in enumerate(linux_strings.LANGS): lin[l][key] = five[i] if i < 5 else tr(five[1], l)
+for key, row in linux_strings.S.items():
+    for l, x in zip(linux_strings.LANGS, row, strict=True): lin[l][key] = x
+write(json.dumps(lin, ensure_ascii=False, indent=1) + "\n", "linux", "src", "texts.json")
 tiles = read("wallpapers", "kacheln", "tiles.js")
 ens = []
 for m in re.finditer(r'(?<![\w.])L\(((?:"(?:[^"\\]|\\.)*",?\s*){5})\)', tiles):

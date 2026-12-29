@@ -25,6 +25,10 @@
           <svg viewBox="0 0 16 16"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span data-t="dlSetup"></span>
         </a>
+        <a class="btn ghost" id="dlHeroLinux" href="#linux">
+          <svg viewBox="0 0 16 16"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span data-t="dlLinux"></span>
+        </a>
         <a class="btn ghost" id="dlHeroAndroid" href="https://github.com/samet04/AsciiLive/releases/latest/download/AsciiLive-android.apk">
           <svg viewBox="0 0 16 16"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <span data-t="dlAndroid"></span>
@@ -81,6 +85,25 @@
     </div>
   </section>
 
+  <!-- Linux: echte Bildschirmfotos von GNOME, KDE Plasma und i3 -->
+  <section class="section" id="linux">
+    <div class="wrap">
+      <div class="linux-head">
+        <div>
+          <p class="kicker" data-t="lxKicker"></p>
+          <h2 data-t="lxTitle"></h2>
+          <p class="sub" data-t="lxSub"></p>
+        </div>
+        <div>
+          <ul class="ticks one"><!--LINUXLIST--></ul>
+          <div class="cta"><a class="btn primary" href="https://github.com/samet04/AsciiLive/releases/latest/download/AsciiLive-linux-amd64.deb"><svg viewBox="0 0 16 16"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="dlDeb"></span></a><a class="btn ghost" href="https://github.com/samet04/AsciiLive/releases/latest/download/AsciiLive-linux-x86_64.AppImage"><svg viewBox="0 0 16 16"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="dlAppImage"></span></a></div>
+        </div>
+      </div>
+      <img class="linux-shot reveal" src="{{ROOT}}img/linux.webp" width="1600" height="680" alt="{{T:lxAlt}}" loading="lazy">
+      <p class="fine"><span data-t="lxFine"></span> <a class="link" href="https://github.com/samet04/AsciiLive/blob/main/docs/LINUX.md" data-t="lxGuide"></a></p>
+    </div>
+  </section>
+
   <!-- Kurzer Blick auf die Funktionen -->
   <section class="section" id="more">
     <div class="wrap">
@@ -111,6 +134,13 @@
           <a class="btn primary" href="https://github.com/samet04/AsciiLive/releases/latest/download/AsciiLive-Setup-win-x64.exe"><svg viewBox="0 0 16 16"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="dlInstaller"></span></a>
           <a class="link" href="https://github.com/samet04/AsciiLive/releases/latest/download/AsciiLive-win-x64.zip" data-t="dlZip"></a>
           <small data-t="dlWinNeeds"></small>
+        </div>
+        <div class="platform" data-os="linux">
+          <h3>Linux</h3>
+          <p data-t="dlLinuxText"></p>
+          <a class="btn primary" href="https://github.com/samet04/AsciiLive/releases/latest/download/AsciiLive-linux-amd64.deb"><svg viewBox="0 0 16 16"><path d="M8 2v8.5M4.5 7 8 10.5 11.5 7M3 13.5h10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span data-t="dlDeb"></span></a>
+          <a class="link" href="https://github.com/samet04/AsciiLive/releases/latest/download/AsciiLive-linux-x86_64.AppImage" data-t="dlAppImage"></a>
+          <small data-t="dlLinuxNeeds"></small>
         </div>
         <div class="platform" data-os="android">
           <h3>Android</h3>

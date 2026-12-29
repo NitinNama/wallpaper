@@ -1,0 +1,341 @@
+{
+  "name": "Neon-Axolotl",
+  "description": "Ein Axolotl paddelt deiner Maus hinterher und fächelt mit den Kiemen. Bei einem Klick sinkt dort ein Futterkrümel herab, er schnappt danach und pustet Blasen.",
+  "category": "Maus-Interaktiv",
+  "author": "AsciiLive",
+  "version": "1.0.0",
+  "tags": [
+    "axolotl",
+    "meer",
+    "tier",
+    "neon"
+  ],
+  "entry": "index.html",
+  "heavy": true,
+  "mouse": true,
+  "free": true,
+  "properties": {
+    "color": {
+      "type": "select",
+      "label": "Farbe",
+      "default": "rosa",
+      "options": [
+        {
+          "value": "rosa",
+          "label": "Rosa"
+        },
+        {
+          "value": "lagune",
+          "label": "Türkis"
+        },
+        {
+          "value": "gold",
+          "label": "Gold"
+        },
+        {
+          "value": "violett",
+          "label": "Violett"
+        }
+      ]
+    },
+    "size": {
+      "type": "slider",
+      "label": "Größe",
+      "min": 0.6,
+      "max": 1.4,
+      "step": 0.1,
+      "default": 1
+    },
+    "code": {
+      "type": "bool",
+      "label": "Code im Hintergrund",
+      "default": true
+    },
+    "fontSize": {
+      "type": "slider",
+      "label": "Zeichengröße (px)",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "default": 16
+    },
+    "glow": {
+      "type": "slider",
+      "label": "Leuchten",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "default": 0.6
+    },
+    "speed": {
+      "type": "slider",
+      "label": "Geschwindigkeit",
+      "min": 0.3,
+      "max": 2,
+      "step": 0.1,
+      "default": 1
+    },
+    "fps": {
+      "type": "slider",
+      "label": "Max. FPS",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "default": 40
+    }
+  },
+  "i18n": {
+    "en": {
+      "name": "Neon Axolotl",
+      "description": "An axolotl paddles after your mouse, fanning its gills. Click to drop a crumb of food there, and it snaps it up and blows bubbles.",
+      "labels": {
+        "color": "Color",
+        "size": "Size",
+        "code": "Code in the background",
+        "fontSize": "Character size (px)",
+        "glow": "Glow",
+        "speed": "Speed",
+        "fps": "Max. FPS"
+      },
+      "options": {
+        "color": {
+          "rosa": "Pink",
+          "lagune": "Turquoise",
+          "gold": "Gold",
+          "violett": "Violet"
+        }
+      }
+    },
+    "tr": {
+      "name": "Neon Aksolotl",
+      "description": "Bir aksolotl solungaçlarını sallayarak farenin peşinden yüzer. Tıkladığın yere bir yem düşer, onu kapar ve baloncuk çıkarır.",
+      "labels": {
+        "color": "Renk",
+        "size": "Boyut",
+        "code": "Arka planda kod",
+        "fontSize": "Karakter boyutu (px)",
+        "glow": "Parıltı",
+        "speed": "Hız",
+        "fps": "Maks. FPS"
+      },
+      "options": {
+        "color": {
+          "rosa": "Pembe",
+          "lagune": "Turkuaz",
+          "gold": "Altın",
+          "violett": "Mor"
+        }
+      }
+    },
+    "es": {
+      "name": "Ajolote de neón",
+      "description": "Un ajolote nada tras tu ratón agitando sus branquias. Haz clic para soltar una miga de comida: la atrapa y sopla burbujas.",
+      "labels": {
+        "color": "Color",
+        "size": "Tamaño",
+        "code": "Código en el fondo",
+        "fontSize": "Tamaño de carácter (px)",
+        "glow": "Resplandor",
+        "speed": "Velocidad",
+        "fps": "FPS máx."
+      },
+      "options": {
+        "color": {
+          "rosa": "Rosa",
+          "lagune": "Turquesa",
+          "gold": "Dorado",
+          "violett": "Violeta"
+        }
+      }
+    },
+    "fr": {
+      "name": "Axolotl néon",
+      "description": "Un axolotl nage derrière votre souris en agitant ses branchies. Cliquez pour y déposer une miette : il la gobe et souffle des bulles.",
+      "labels": {
+        "color": "Couleur",
+        "size": "Taille",
+        "code": "Code en arrière-plan",
+        "fontSize": "Taille des caractères (px)",
+        "glow": "Lueur",
+        "speed": "Vitesse",
+        "fps": "IPS max."
+      },
+      "options": {
+        "color": {
+          "rosa": "Rose",
+          "lagune": "Turquoise",
+          "gold": "Or",
+          "violett": "Violet"
+        }
+      }
+    },
+    "it": {
+      "name": "Axolotl al neon",
+      "description": "Un axolotl nuota dietro al mouse sventolando le branchie. Fai clic per lasciar cadere una briciola: la afferra e soffia bolle.",
+      "labels": {
+        "color": "Colore",
+        "size": "Dimensione",
+        "code": "Codice sullo sfondo",
+        "fontSize": "Dimensione caratteri (px)",
+        "glow": "Bagliore",
+        "speed": "Velocità",
+        "fps": "FPS max"
+      },
+      "options": {
+        "color": {
+          "rosa": "Rosa",
+          "lagune": "Turchese",
+          "gold": "Oro",
+          "violett": "Viola"
+        }
+      }
+    },
+    "pt": {
+      "name": "Axolote neon",
+      "description": "Um axolote nada atrás do mouse abanando as brânquias. Clique para soltar uma migalha ali: ele a abocanha e sopra bolhas.",
+      "labels": {
+        "color": "Cor",
+        "size": "Tamanho",
+        "code": "Código ao fundo",
+        "fontSize": "Tamanho dos caracteres (px)",
+        "glow": "Luminosidade",
+        "speed": "Velocidade",
+        "fps": "FPS máx."
+      },
+      "options": {
+        "color": {
+          "rosa": "Rosa",
+          "lagune": "Turquesa",
+          "gold": "Dourado",
+          "violett": "Violeta"
+        }
+      }
+    },
+    "nl": {
+      "name": "Neon-axolotl",
+      "description": "Een axolotl peddelt achter je muis aan en wappert met zijn kieuwen. Klik en daar zakt een kruimel voer omlaag, die hij opslokt terwijl hij bellen blaast.",
+      "labels": {
+        "color": "Kleur",
+        "size": "Grootte",
+        "code": "Code op de achtergrond",
+        "fontSize": "Tekengrootte (px)",
+        "glow": "Gloed",
+        "speed": "Snelheid",
+        "fps": "Max. FPS"
+      },
+      "options": {
+        "color": {
+          "rosa": "Roze",
+          "lagune": "Turquoise",
+          "gold": "Goud",
+          "violett": "Violet"
+        }
+      }
+    },
+    "pl": {
+      "name": "Neonowy aksolotl",
+      "description": "Aksolotl płynie za myszą, wachlując skrzelami. Kliknij, a opadnie tam okruszek karmy, który on złapie i wypuści bąbelki.",
+      "labels": {
+        "color": "Kolor",
+        "size": "Rozmiar",
+        "code": "Kod w tle",
+        "fontSize": "Rozmiar znaków (px)",
+        "glow": "Poświata",
+        "speed": "Prędkość",
+        "fps": "Maks. FPS"
+      },
+      "options": {
+        "color": {
+          "rosa": "Różowy",
+          "lagune": "Turkus",
+          "gold": "Złoty",
+          "violett": "Fioletowy"
+        }
+      }
+    },
+    "ru": {
+      "name": "Неоновый аксолотль",
+      "description": "Аксолотль плывёт за мышью, помахивая жабрами. Щёлкните, и туда опустится крошка корма: он схватит её и пустит пузыри.",
+      "labels": {
+        "color": "Цвет",
+        "size": "Размер",
+        "code": "Код на фоне",
+        "fontSize": "Размер символов (px)",
+        "glow": "Свечение",
+        "speed": "Скорость",
+        "fps": "Макс. FPS"
+      },
+      "options": {
+        "color": {
+          "rosa": "Розовый",
+          "lagune": "Бирюзовый",
+          "gold": "Золотой",
+          "violett": "Фиолетовый"
+        }
+      }
+    },
+    "ja": {
+      "name": "ネオンウーパールーパー",
+      "description": "ウーパールーパーがえらをゆらしながらマウスを追って泳ぎます。クリックするとエサが沈み、ぱくっと食べて泡を吐きます。",
+      "labels": {
+        "color": "色",
+        "size": "サイズ",
+        "code": "背景のコード",
+        "fontSize": "文字サイズ(px)",
+        "glow": "発光",
+        "speed": "速度",
+        "fps": "最大FPS"
+      },
+      "options": {
+        "color": {
+          "rosa": "ピンク",
+          "lagune": "ターコイズ",
+          "gold": "ゴールド",
+          "violett": "バイオレット"
+        }
+      }
+    },
+    "ko": {
+      "name": "네온 아홀로틀",
+      "description": "아홀로틀이 아가미를 살랑이며 마우스를 따라 헤엄칩니다. 클릭하면 먹이가 가라앉고, 덥석 받아먹으며 방울을 뿜습니다.",
+      "labels": {
+        "color": "색",
+        "size": "크기",
+        "code": "배경 코드",
+        "fontSize": "문자 크기 (px)",
+        "glow": "빛 번짐",
+        "speed": "속도",
+        "fps": "최대 FPS"
+      },
+      "options": {
+        "color": {
+          "rosa": "분홍",
+          "lagune": "청록",
+          "gold": "금색",
+          "violett": "보라색"
+        }
+      }
+    },
+    "zh": {
+      "name": "霓虹六角恐龙",
+      "description": "一只六角恐龙扇动着鳃，跟着鼠标游动。点击会投下一粒食物，它会一口吞下并吐出气泡。",
+      "labels": {
+        "color": "颜色",
+        "size": "大小",
+        "code": "背景代码",
+        "fontSize": "字符大小(px)",
+        "glow": "发光",
+        "speed": "速度",
+        "fps": "最大 FPS"
+      },
+      "options": {
+        "color": {
+          "rosa": "粉色",
+          "lagune": "青绿",
+          "gold": "金色",
+          "violett": "紫罗兰"
+        }
+      }
+    }
+  }
+}

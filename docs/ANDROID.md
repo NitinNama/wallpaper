@@ -2,7 +2,7 @@
 
 The Android app puts the same wallpapers on your phone's home screen as real live wallpapers. They react to your finger instead of the mouse. The code is in [`android/`](../android).
 
-[Install](#install) · [What is different on the phone](#what-is-different-on-the-phone) · [Build](#build) · [How it works](#how-it-works) · [Signing](#signing)
+[Install](#install) · [Recent apps view](#the-default-picture-in-the-recent-apps-view) · [Updates](#updates) · [What is different on the phone](#what-is-different-on-the-phone) · [Build](#build) · [How it works](#how-it-works) · [Signing](#signing)
 
 > [!NOTE]
 > The Android version is new. If a wallpaper runs badly on your phone, please open an issue with the phone model and the name of the wallpaper.
@@ -15,15 +15,29 @@ The Android app puts the same wallpapers on your phone's home screen as real liv
 
 Requires Android 8.0 or later. The app draws with *Android System WebView*, so keep that up to date in the Play Store.
 
+## The default picture in the recent apps view
+
+Some phones, mostly from Samsung, do not show live wallpapers behind the recent apps and the app drawer. They show the picture that lies underneath in the system, and without one of your own, that is the default picture of the phone.
+
+Open **Settings → Picture in the recent apps view**. The app then puts a still of your current wallpaper underneath, and you confirm ascii live once more. Your old wallpaper photo is replaced by this, so keep a copy if you still need it. The still does not change when you choose another wallpaper later; just do it again.
+
+Since a later update of Android 14, the system deletes this picture as soon as a live wallpaper is set. Whether the fix still works there depends on the manufacturer. If it doesn't, only the maker of the phone can fix it.
+
+## Updates
+
+Once a day, when you open the app, it asks GitHub for the latest release. If there is a new one, you can install it from the app: it downloads the APK, compares size and SHA-256 checksum with what GitHub reports, and hands it to Android, which asks you once more and only accepts a file with the same signature. You can skip a version or turn the check off in the settings. The first time, Android asks you to allow ascii live to install apps.
+
 ## What is different on the phone
 
 - Wallpapers run in portrait with smaller characters. The large creatures are scaled down so that they fit.
 - Taps and swipes on the home screen take the place of the mouse. This can be turned off in the settings.
+- **Depth:** tilt the phone and the scene moves in space, near things more than far ones. Four levels, on by default. The app reads the gyroscope (or gravity, if there is none) only while the wallpaper is visible.
+- **Focus mode, mixing, weather in every scene** and **Connect phone and PC** work as in the Windows app, see the [README](../README.md#focus-mode).
 - **Performance** has three levels that limit resolution and frame rate. When the home screen is not visible, the wallpaper stops completely. In battery saver mode it stays as a still image, if you want.
 - **Change automatically** picks another wallpaper every time the screen turns on, every hour or every day, from all wallpapers or only from your favorites.
-- *My desktop* comes with four finished arrangements for portrait. The tile editor is only in the Windows app.
+- *My desktop* comes with four finished arrangements for portrait. The tile editor is only in the apps for the PC.
 - The music visualizer shows its demo animation, because the app does not ask for access to the microphone.
-- Pets, clips, the screen saver, photo and video import and the community gallery are only in the Windows app.
+- Pets, clips, the screen saver, photo and video import and the community gallery are only in the apps for the PC.
 
 ## Build
 
@@ -54,10 +68,13 @@ A wallpaper can set its own starting values for the phone in `wallpaper.json`, n
 | `WallService.kt` | the live wallpaper: a virtual display on the wallpaper surface with a WebView on it, touch, pausing, colors for Material You |
 | `MainActivity.kt` | the gallery and the bridge to it |
 | `Web.kt` | serves the files from the app and blocks everything else |
+| `Tilt.kt` | gyroscope for the depth effect |
+| `Under.kt` | the still for the recent apps view |
+| `Updater.kt` | asks GitHub for a new version, downloads, checks and installs it |
 | `Store.kt` | settings, favorites, automatic change |
 | `assets/app/` | the gallery (HTML, CSS, JavaScript) |
 
-The only permission is internet access, and it is used only for the weather from open-meteo.com. The app blocks every other address itself. There are no ads, no accounts and no tracking.
+The app has three permissions: internet access, used for the weather from open-meteo.com and for updates from GitHub, installing apps, used only for its own updates, and setting the wallpaper, used only when you ask for the [picture in the recent apps view](#the-default-picture-in-the-recent-apps-view). Wallpapers can only reach open-meteo.com, everything else is blocked. There are no ads, no accounts and no tracking.
 
 ## Signing
 

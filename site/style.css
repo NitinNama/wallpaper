@@ -310,11 +310,15 @@ html { scrollbar-color: #34343a var(--bg); }
 .phone-ui { position: absolute; left: 0; right: 0; top: 58px; text-align: center; pointer-events: none; } .phone-ui b { font: 300 54px/1 var(--display); letter-spacing: -.02em; }
 
 /* Download: eine Spalte je System */
-.platforms { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; max-width: 880px; margin: 40px auto 0; text-align: left; }
+.platforms { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; max-width: 1120px; margin: 40px auto 0; text-align: left; }
 .platform { display: flex; flex-direction: column; align-items: flex-start; padding: 28px 28px 26px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
 .platform h3 { font-size: 22px; } .platform p { margin: 8px 0 24px; color: var(--muted); font-size: 15px; flex: 1; }
 .platform .link { margin-top: 16px; } .platform small { margin-top: 20px; color: var(--faint); font-size: 12.5px; line-height: 1.5; }
 .is-android .hero #dlHeroAndroid { order: -1; background: #f4f4f5; color: var(--bg); border-color: #f4f4f5; } .is-android .hero #dlHero { display: none; }
-.is-android .platform[data-os="android"] { order: -1; }
+.is-android .platform[data-os="android"], .is-linux .platform[data-os="linux"] { order: -1; }
 @media (max-width: 860px) { .phone-split { grid-template-columns: 1fr; } }
+@media (max-width: 900px) { .platforms { grid-template-columns: 1fr; max-width: 520px; } }
 @media (max-width: 640px) { .platforms { grid-template-columns: 1fr; margin-top: 28px; } .platform { padding: 22px 20px; } .platform .btn { width: 100%; justify-content: center; } .phone { width: 262px; height: 553px; } .phone-view iframe { transform: scale(.5923); } }
+.linux-head { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 64px; align-items: end; } .linux-head .cta { margin-top: 24px; }
+.linux-shot { display: block; width: 100%; height: auto; margin-top: 44px; border: 1px solid var(--line); border-radius: 18px; } #linux > .wrap > .fine { margin-top: 20px; }
+@media (max-width: 860px) { .linux-head { grid-template-columns: 1fr; } .linux-shot { margin-top: 28px; border-radius: 12px; } }

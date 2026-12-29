@@ -231,6 +231,10 @@
 
   // Handy-Rahmen: lädt erst in Sichtweite, ruht außerhalb und reagiert auf Finger und Maus
   if (/Android/i.test(navigator.userAgent)) document.documentElement.classList.add("is-android");
+  else if (/Linux/i.test(navigator.userAgent)) { // der Linux-Knopf steht vorn
+    document.documentElement.classList.add("is-linux");
+    const a = $("dlHeroLinux"), w = $("dlHero"); if (a && w) { a.className = "btn primary"; w.className = "btn ghost"; w.before(a); }
+  }
   const phone = $("phone");
   if (phone) {
     let f = null;

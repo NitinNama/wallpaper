@@ -11,6 +11,8 @@
     <header>
       <div class="bar">
         <h1 class="wordmark">ascii<em>//</em>live</h1>
+        <span class="grow"></span>
+        <button class="icon" id="openFocus"><span id="focusTime" hidden></span><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.6 1.8M9.5 2.8h5"/></svg></button>
         <button class="icon" id="openSettings"><svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button>
       </div>
       <label class="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="q" type="search" enterkeyhint="search" autocomplete="off" spellcheck="false"></label>
@@ -52,10 +54,13 @@
     <div id="setBody"></div>
   </section>
 
+  <section id="dialog" hidden><div id="veil"></div><div id="panel" role="dialog"></div></section>
+
   <div id="toast" role="status"></div>
   <script src="i18n.js"></script>
   <script src="lang.js"></script>
   <script src="layouts.js"></script>
+  <script src="connect.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

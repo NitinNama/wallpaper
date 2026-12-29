@@ -70,7 +70,9 @@
   if (window.chrome && window.chrome.webview) {
     window.chrome.webview.addEventListener("message", (e) => {
       const d = e.data;
-      if (d && d.type === "audio" && d.bands) { AW.audio = d.bands; AW.audioAt = performance.now(); }
+      if (d && d.type === "audio" && d.bands) { AW.audio = d.bands; AW.audioAt = performance.now(); if (AW._child) AW._child({ asciilive: "audio", bands: d.bands }); }
+      if (d && d.type === "focus") AW.setFocus(d.focus);
+      if (d && d.type === "weather") { AW.weather = { code: +d.code, wind: +d.wind }; if (AW.extra) AW.extra.weather(); }
     });
   }
   // Die Galerie pausiert Vorschauen, die gerade nicht zu sehen sind
@@ -79,7 +81,38 @@
     if (d && d.asciilive === "pause") AW.setPaused(!!d.paused);
     if (d && d.asciilive === "view") { AW.viewScale = AW.clamp(+d.scale || 1, 0.1, 1); if (AW.paused && AW._step) AW._step(1, 0); }
     if (d && d.asciilive === "theme") AW.setTheme(d.theme);
+    if (d && d.asciilive === "tilt") AW.tiltTo(d.x, d.y);
+    if (d && d.asciilive === "focus") AW.setFocus(d.focus);
+    if (d && d.asciilive === "audio" && d.bands) { AW.audio = d.bands; AW.audioAt = performance.now(); } // zweite Szene (siehe extra.js)
   });
+
+  // ---------------------------------------------------------------- Räumliche Tiefe
+  // ?depth=0..1.5 schaltet sie ein. Auf dem Handy kommt die Neigung vom Gyroskop (tiltTo), am PC aus der Mausposition.
+  // AW.tilt ist geglättet, x/y etwa -1..1, schon mit der Stärke multipliziert. Nahes bewegt sich stärker als Fernes:
+  // rig.js verschiebt nach Tiefe, deep.js und play.js bewegen die Kamera, das Zeichenraster verschiebt die Zeilen.
+  AW.depth = STILL ? 0 : Math.max(0, Math.min(1.5, parseFloat(query.get("depth")) || 0));
+  AW.tilt = { x: 0, y: 0 };
+  const aim = { x: 0, y: 0, sensor: false };
+  AW.tiltTo = (x, y) => { aim.sensor = true; aim.x = Math.max(-1, Math.min(1, +x || 0)); aim.y = Math.max(-1, Math.min(1, +y || 0)); };
+  function easeTilt(dt, m, W, H) {
+    if (!AW.depth) return;
+    if (!aim.sensor && !MOBILE) { aim.x = m.inside ? AW.clamp(m.px / W * 2 - 1, -1, 1) : 0; aim.y = m.inside ? AW.clamp(m.py / H * 2 - 1, -1, 1) : 0; }
+    const k = 1 - Math.exp(-dt * (aim.sensor ? 11 : 3.2));
+    AW.tilt.x += (aim.x * AW.depth - AW.tilt.x) * k; AW.tilt.y += (aim.y * AW.depth - AW.tilt.y) * k;
+  }
+
+  // ---------------------------------------------------------------- Fokus-Modus
+  // {start: Zeitpunkt in ms, work, rest: Minuten, held: angehalten nach so vielen ms (oder nichts)}; null = aus.
+  // Beim Arbeiten läuft jede Szene ruhig und dunkler, in der Pause lebendiger. Die Uhr zeichnet extra.js.
+  AW.focus = null; AW.pace = 1;
+  AW.setFocus = (f) => { AW.focus = f && +f.start > 0 && +f.work > 0 && +f.rest > 0 ? { start: +f.start, work: +f.work, rest: +f.rest, held: +f.held || 0 } : null; if (AW.focus && AW._extra) AW._extra(); };
+  /** { phase: "work"|"rest", left, total (Sekunden), round, held } oder null */
+  AW.focusNow = () => {
+    const f = AW.focus; if (!f) return null;
+    const w = f.work * 60, r = f.rest * 60, el = Math.max(0, (f.held || Date.now() - f.start) / 1000), at = el % (w + r), work = at < w;
+    return { phase: work ? "work" : "rest", left: work ? w - at : w + r - at, total: work ? w : r, round: Math.floor(el / (w + r)) + 1, held: !!f.held };
+  };
+  try { AW.setFocus(JSON.parse(query.get("focus") || "null")); } catch (e) { /* unlesbar: aus */ }
 
   // ---------------------------------------------------------------- Maus
   // Drei Quellen, ein Zustand:
@@ -107,7 +140,7 @@
   });
   const domPos = (e) => () => { const r = PREVIEW ? 1 : (window.devicePixelRatio || 1); M.useF = false; M.px = e.clientX * r; M.py = e.clientY * r; };
   window.addEventListener("pointermove", (e) => mouseInput(true, M.down, domPos(e)));
-  window.addEventListener("pointerdown", (e) => { clearTimeout(lift); mouseInput(true, true, domPos(e)); });
+  window.addEventListener("pointerdown", (e) => { if (e.button > 0) return; clearTimeout(lift); mouseInput(true, true, domPos(e)); });
   // Ein Finger hat keinen Schwebezustand: kurz nach dem Loslassen ist er "weg"
   let lift = 0;
   const lifted = (e) => { clearTimeout(lift); if (e.pointerType === "touch") lift = setTimeout(() => mouseInput(false, false), 2500); };
@@ -222,7 +255,7 @@
   }
   // Mischung aus Leuchtdichte und Maximum: so bleiben auch kräftige Blau- und Rottöne sichtbar
   const lumOf = (r, g, b) => (0.5 * (0.299 * r + 0.587 * g + 0.114 * b) + 0.5 * Math.max(r, g, b)) | 0;
-  const themed = (rgb) => (themeLut ? themeLut[lumOf(rgb[0], rgb[1], rgb[2])] : rgb);
+  const themed = AW.themed = (rgb) => (themeLut ? themeLut[lumOf(rgb[0], rgb[1], rgb[2])] : rgb);
   AW.setTheme = (v) => { buildTheme(v); if (AW._retheme) AW._retheme(); };
   buildTheme(query.get("theme"));
 
@@ -294,14 +327,18 @@
   // Gelten für jedes Wallpaper: Eigenschaften fxScan, fxCurve, fxChroma, fxVignette, fxGrain, fxGlitch (je 0..1).
   // Die Galerie hängt die Regler an jedes Wallpaper an. Sind alle auf 0, läuft der einfache Shader ohne Mehrkosten.
   AW.effects = ["fxScan", "fxCurve", "fxChroma", "fxVignette", "fxGrain", "fxGlitch"];
+  const LEAN = `uniform vec4 uTilt; // Verschiebung in Bildpunkten, Tiefe oben und unten
+vec2 lean(vec2 px){ if (uTilt.z + uTilt.w == 0.0) return px; // am Rand gespiegelt, damit keine Lücke entsteht
+  px.y += floor(uTilt.y * (uTilt.z + uTilt.w) * 0.5 + 0.5); px.x += floor(uTilt.x * mix(uTilt.z, uTilt.w, clamp((floor(px.y / uCell.y) + 0.5) / uGrid.y, 0.0, 1.0)) + 0.5); vec2 c = floor(px / uCell), l = px - c * uCell, n = floor(uCanvas / uCell); c = mix(c, -1.0 - c, step(c, vec2(-0.5))); c = mix(c, 2.0 * n - 1.0 - c, step(n - 0.5, c)); return clamp(c, vec2(0.0), uGrid - 1.0) * uCell + l; }`;
   const FX_SHADER = `
 uniform sampler2D uCells, uColors, uAtlas, uGlow, uUnder;
 uniform vec2 uGrid, uCell, uAtlasSize, uCanvas;
 uniform float uPerRow, uTime, uGlowAmt, uUnderAmt, uDpr, uLine;
 uniform vec3 uBg, uFxA, uFxB;
+${LEAN}
 float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
 vec3 at(vec2 px){
-  px = clamp(px, vec2(0.0), uCanvas - 0.01);
+  px = lean(clamp(px, vec2(0.0), uCanvas - 0.01));
   vec3 base = uBg;
   if (uUnderAmt > 0.0) base = mix(uBg, texture2D(uUnder, px / uCanvas).rgb, uUnderAmt);
   vec2 cell = floor(px / uCell), cuv = (cell + 0.5) / uGrid;
@@ -478,8 +515,9 @@ void main(){
       "uniform sampler2D uCells, uColors, uAtlas;",
       "uniform vec2 uGrid, uCell, uAtlasSize, uCanvas;",
       "uniform float uPerRow; uniform vec3 uBg;",
+      LEAN,
       "void main(){",
-      "  vec2 px = vec2(gl_FragCoord.x, uCanvas.y - gl_FragCoord.y);",
+      "  vec2 px = lean(vec2(gl_FragCoord.x, uCanvas.y - gl_FragCoord.y));",
       "  vec2 cell = floor(px / uCell);",
       "  vec2 cuv = (cell + 0.5) / uGrid;",
       "  vec4 c = texture2D(uCells, cuv);",
@@ -516,7 +554,7 @@ void main(){
         return t;
       };
       G = { prog, cells: tex(0), colors: tex(1), atlas: tex(2), u: {} };
-      for (const n of ["uCells", "uColors", "uAtlas", "uGrid", "uCell", "uAtlasSize", "uCanvas", "uPerRow", "uBg"]) G.u[n] = gl.getUniformLocation(prog, n);
+      for (const n of ["uCells", "uColors", "uAtlas", "uGrid", "uCell", "uAtlasSize", "uCanvas", "uPerRow", "uBg", "uTilt"]) G.u[n] = gl.getUniformLocation(prog, n);
       if (FX) {
         G.glow = tex(3); G.under = tex(4); G.t0 = performance.now();
         for (const n of ["uGlow", "uUnder", "uGlowAmt", "uUnderAmt", "uFxA", "uFxB", "uTime", "uDpr", "uLine"]) G.u[n] = gl.getUniformLocation(prog, n);
@@ -718,6 +756,7 @@ void main(){
           gl.uniform3f(G.u.uFxA, q("fxScan"), q("fxCurve"), q("fxChroma")); gl.uniform3f(G.u.uFxB, q("fxVignette"), q("fxGrain"), q("fxGlitch"));
           gl.uniform1f(G.u.uTime, ((performance.now() - G.t0) / 1000) % 600);
         }
+        if (AW.depth) { const k = AW._cam && performance.now() - AW._cam < 700 ? 0 : 30 * dpr, land = !!window.AsciiScene; gl.uniform4f(G.u.uTilt, AW.tilt.x * k, AW.tilt.y * k * 0.7, k ? (land ? 0.15 : 0.55) : 0, k ? (land ? 1 : 0.55) : 0); }
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
       } else {
         const ctx = ctx2d, cw = s.cw, ch = s.ch;
@@ -767,6 +806,10 @@ void main(){
         glowCanvas.style.display = "block";
       } else {
         glowCanvas.style.display = "none";
+      }
+      if (AW.depth && !(AW._cam && performance.now() - AW._cam < 700)) {
+        const x = -AW.tilt.x * 17, y = -AW.tilt.y * 11, tr = "translate(" + x.toFixed(1) + "px," + y.toFixed(1) + "px)";
+        glowCanvas.style.transform = "scale(1.05) " + tr; if (!gl) main.style.transform = "scale(1.06) " + tr;
       }
     }
 
@@ -827,14 +870,19 @@ void main(){
       const elapsed = now - last;
       acc += elapsed;
       last = now;
-      if (acc >= frameMs - 1) {
-        const dt = Math.min(0.1, (acc / 1000)) * (+props.speed || 1);
+      const now2 = AW.focus ? AW.focusNow() : null, calm = !!now2 && now2.phase === "work";
+      if (acc >= (calm ? Math.max(frameMs, 62) : frameMs) - 1) { // beim Arbeiten höchstens 16 Bilder pro Sekunde
+        const real = Math.min(0.1, acc / 1000);
+        AW.pace += ((calm ? 0.35 : now2 ? 1.25 : 1) - AW.pace) * Math.min(1, real * 0.8);
+        const dt = real * (+props.speed || 1) * AW.pace;
+        easeTilt(real, s.mouse, W, H);
         acc = 0;
         simT += dt;
         updateMouse(now, Math.max(0.001, dt));
         step(dt);
         s.mouse.clicks = [];
         render();
+        if (AW.extra) AW.extra.frame(real, s.mouse, W, H);
       }
       raf = requestAnimationFrame(tick);
     }
@@ -855,12 +903,16 @@ void main(){
     const load = (file) => new Promise((ok, no) => { const e = document.createElement("script"); e.onload = ok; e.onerror = no; e.src = root + file; document.head.appendChild(e); });
     if (query.get("pet") && !STILL && root) (window.AsciiCells ? Promise.resolve() : load("cells.js")).then(() => load("pet.js")).then(() => { AW.pet = window.AsciiPet(query.get("pet"), { floor: PREVIEW ? 0 : +query.get("petFloor") || 0, preview: PREVIEW }); }).catch(() => { /* ältere _shared-Kopie */ });
     if (query.get("clip") === "1" && root) load("clip.js");
+    // Schicht über der Szene: Wetter, Effekte, zweite Szene und die Uhr des Fokus-Modus
+    let extra = false;
+    AW._extra = () => { if (extra || STILL || !root) return; extra = true; load("extra.js").then(() => { AW.extra = window.AsciiExtra(props, { root, preview: PREVIEW, mobile: MOBILE, query }); }).catch(() => { /* ältere _shared-Kopie */ }); };
+    if (AW.focus || (props.layer && props.layer !== "none") || props.mix || query.get("wx") === "1") AW._extra();
     /** Zeichenflächen für die Aufnahme: glow liegt weichgezeichnet darüber (nur, wenn der Shader es nicht schon tut) */
     AW._surface = () => AW._shot ? { main: AW._shot, glow: AW.pet ? main : null, amount: 1, blur: 0 } : ({ main, glow: glowCanvas.style.display === "none" ? null : glowCanvas, amount: AW.clamp(+props.glow || 0, 0, 1), blur: 6 * dpr });
     AW._ready = true;
     // Zum Testen/Aufnehmen: n Schritte simulieren und einmal zeichnen.
-    AW._sim = (sec) => { for (let i = 0, n = Math.round(sec * 30); i < n; i++) { simT += 1 / 30; updateMouse(performance.now(), 1 / 30); step(1 / 30); s.mouse.clicks = []; } render(); }; // Test: Zeit mit Maus vorspulen
-    AW._step = (n, dt) => { for (let i = 0; i < n; i++) { simT += dt; step(dt); } render(); };
+    AW._sim = (sec) => { for (let i = 0, n = Math.round(sec * 30); i < n; i++) { AW._skip = i < n - 1; simT += 1 / 30; updateMouse(performance.now(), 1 / 30); easeTilt(1 / 30, s.mouse, W, H); step(1 / 30); if (AW.extra) AW.extra.frame(1 / 30, s.mouse, W, H); s.mouse.clicks = []; } render(); }; // Test: Zeit mit Maus vorspulen
+    AW._step = (n, dt) => { for (let i = 0; i < n; i++) { AW._skip = i < n - 1; simT += dt; step(dt); } render(); };
     /** Die Galerie fragt nach einem Bild der Vorschau: Zeichen und Leuchten zusammen als kleines WebP. */
     window.addEventListener("message", (e) => {
       if (!e.data || e.data.asciilive !== "shot" || !e.source || gl) return;

@@ -206,6 +206,9 @@ LABELS = {
 }
 
 OPTIONS = {
+ 'Türkis': ('Turquoise', 'Turkuaz', 'Turquesa', 'Turquoise'),
+ 'Orange': ('Orange', 'Turuncu', 'Naranja', 'Orange'),
+ 'Blau': ('Blue', 'Mavi', 'Azul', 'Bleu'),
  'Leicht': ('Easy', 'Kolay', 'Fácil', 'Facile'),
  'Normal': ('Normal', 'Normal', 'Normal', 'Normal'),
  'Schwer': ('Hard', 'Zor', 'Difícil', 'Difficile'),
@@ -329,6 +332,66 @@ CATEGORIES = {
 
 # slug: {lang: (name, description)}
 WALLPAPERS = {
+ 'neonwolf': {
+  'en': ('Neon Wolf', 'A wolf looks out at you from the dark forest, its head and eyes following your mouse. Click and it howls, and all around the eyes of its pack light up.'),
+  'tr': ('Neon Kurt', 'Karanlık ormandan sana bakan bir kurt, başı ve gözleriyle fareni takip eder. Tıklayınca ulur ve çevrede sürüsünün gözleri parlar.'),
+  'es': ('Lobo de neón', 'Un lobo te mira desde el bosque oscuro y sigue tu ratón con la cabeza y los ojos. Haz clic y aúlla, y a su alrededor se encienden los ojos de la manada.'),
+  'fr': ('Loup néon', "Un loup vous observe depuis la forêt sombre et suit votre souris de la tête et des yeux. Un clic, et il hurle : autour de lui s'allument les yeux de sa meute."),
+ },
+ 'neonaxolotl': {
+  'en': ('Neon Axolotl', 'An axolotl paddles after your mouse, fanning its gills. Click to drop a crumb of food there, and it snaps it up and blows bubbles.'),
+  'tr': ('Neon Aksolotl', 'Bir aksolotl solungaçlarını sallayarak farenin peşinden yüzer. Tıkladığın yere bir yem düşer, onu kapar ve baloncuk çıkarır.'),
+  'es': ('Ajolote de neón', 'Un ajolote nada tras tu ratón agitando sus branquias. Haz clic para soltar una miga de comida: la atrapa y sopla burbujas.'),
+  'fr': ('Axolotl néon', 'Un axolotl nage derrière votre souris en agitant ses branchies. Cliquez pour y déposer une miette : il la gobe et souffle des bulles.'),
+ },
+ 'neonschildkroete': {
+  'en': ('Neon Turtle', 'A sea turtle glides after your mouse with wide strokes of its flippers. Click and light runs across its shell plate by plate, and little turtles hatch.'),
+  'tr': ('Neon Kaplumbağa', 'Bir deniz kaplumbağası geniş yüzgeç vuruşlarıyla farenin peşinden süzülür. Tıklayınca ışık kabuğunda plaka plaka yayılır ve yavrular ortaya çıkar.'),
+  'es': ('Tortuga de neón', 'Una tortuga marina se desliza tras tu ratón con amplias brazadas. Con un clic, la luz recorre su caparazón placa a placa y nacen pequeñas tortugas.'),
+  'fr': ('Tortue néon', 'Une tortue marine glisse derrière votre souris à grands coups de nageoires. Un clic, et la lumière parcourt sa carapace plaque par plaque tandis que naissent de petites tortues.'),
+ },
+ 'neonsamurai': {
+  'en': ('Neon Samurai', 'A samurai stands in a rain of petals before the low sun, his blade pointed at your mouse. A click is a cut right across the screen that splits the petals in its path.'),
+  'tr': ('Neon Samuray', 'Bir samuray alçak güneşin önünde, çiçek yağmurunda durur ve kılıcını farene doğrultur. Her tıklama, yolundaki yaprakları ikiye bölen bir kesiktir.'),
+  'es': ('Samurái de neón', 'Un samurái aguarda bajo una lluvia de pétalos ante el sol bajo, con la hoja apuntando a tu ratón. Cada clic es un tajo que parte los pétalos a su paso.'),
+  'fr': ('Samouraï néon', "Un samouraï se tient sous une pluie de pétales devant le soleil bas, sa lame pointée vers votre souris. Un clic, et il tranche l'écran et les pétales sur sa trajectoire."),
+ },
+ 'zeitbaum': {
+  'en': ('Tree of Time', 'A tree that lives by your clock: a seedling in the morning, in full leaf at noon, in bloom in the evening, full of fireflies at night. Click to send up birds or lights.'),
+  'tr': ('Zaman Ağacı', 'Saatinle yaşayan bir ağaç: sabah filiz, öğlen yemyeşil, akşam çiçekli, gece ateş böcekleriyle dolu. Tıklayınca kuşlar ya da ışıklar havalanır.'),
+  'es': ('Árbol del tiempo', 'Un árbol que vive con tu reloj: brote por la mañana, frondoso al mediodía, en flor por la tarde y lleno de luciérnagas por la noche. Con un clic alzan el vuelo pájaros o luces.'),
+  'fr': ('Arbre du temps', "Un arbre qui vit au rythme de votre horloge : une pousse le matin, feuillu à midi, en fleurs le soir, plein de lucioles la nuit. Un clic fait s'envoler oiseaux ou lumières."),
+ },
+ 'neonkolibri': {
+  'en': ('Neon Hummingbird', 'A hummingbird buzzes around your mouse and drinks from glowing blossoms. Click and a new flower grows in that spot, and it flies straight there.'),
+  'tr': ('Neon Sinekkuşu', 'Bir sinekkuşu farenin çevresinde uçar ve parlayan çiçeklerden içer. Tıkladığın yerde yeni bir çiçek büyür, o da hemen oraya uçar.'),
+  'es': ('Colibrí de neón', 'Un colibrí revolotea alrededor de tu ratón y bebe de flores luminosas. Haz clic y ahí crece una flor nueva a la que acude al instante.'),
+  'fr': ('Colibri néon', "Un colibri virevolte autour de votre souris et boit dans des fleurs lumineuses. Cliquez : une nouvelle fleur y pousse et il s'y précipite."),
+ },
+ 'neonkobra': {
+  'en': ('Neon Cobra', 'A cobra rears up and sways in time with your mouse. Click and it strikes at that very spot, spraying venom in all directions.'),
+  'tr': ('Neon Kobra', 'Bir kobra doğrulur ve farenin ritmiyle salınır. Tıkladığında tam oraya atılır ve zehri her yana saçılır.'),
+  'es': ('Cobra de neón', 'Una cobra se alza y se mece al compás de tu ratón. Haz clic y ataca justo ahí, salpicando veneno en todas direcciones.'),
+  'fr': ('Cobra néon', 'Un cobra se dresse et se balance au rythme de votre souris. Cliquez : il frappe exactement là et son venin gicle de tous côtés.'),
+ },
+ 'neonhirsch': {
+  'en': ('Neon Stag', 'A stag stands in the ground mist and turns its head toward your mouse. Click and light runs through its antlers, blossoms open and glowing grass grows around its hooves.'),
+  'tr': ('Neon Geyik', 'Bir geyik yer sisinde durur ve başını farene çevirir. Tıklayınca ışık boynuzlarından geçer, çiçekler açar ve toynaklarının çevresinde parlak otlar büyür.'),
+  'es': ('Ciervo de neón', 'Un ciervo aguarda entre la niebla y gira la cabeza hacia tu ratón. Con un clic, la luz recorre su cornamenta, se abren flores y crece hierba luminosa a sus pies.'),
+  'fr': ('Cerf néon', "Un cerf se tient dans la brume et tourne la tête vers votre souris. Un clic, et la lumière parcourt ses bois, des fleurs s'ouvrent et une herbe lumineuse pousse sous ses sabots."),
+ },
+ 'neonastronaut': {
+  'en': ('Neon Astronaut', 'An astronaut drifts weightlessly before a ringed planet and floats after your mouse. Click and a star is born there, and he fires his thrusters.'),
+  'tr': ('Neon Astronot', 'Bir astronot halkalı bir gezegenin önünde ağırlıksız süzülür ve fareni takip eder. Tıkladığın yerde bir yıldız doğar ve o iticilerini ateşler.'),
+  'es': ('Astronauta de neón', 'Un astronauta flota ingrávido ante un planeta con anillos y sigue tu ratón. Haz clic y ahí nace una estrella: él enciende sus propulsores.'),
+  'fr': ('Astronaute néon', 'Un astronaute flotte en apesanteur devant une planète à anneaux et suit votre souris. Cliquez : une étoile y naît et il allume ses propulseurs.'),
+ },
+ 'neonkrake': {
+  'en': ('Neon Octopus', 'Eight arms with a will of their own reach for your mouse. Click and the octopus squirts a cloud of ink, shoots away and changes color.'),
+  'tr': ('Neon Ahtapot', 'Kendi iradesi olan sekiz kol farene uzanır. Tıklayınca ahtapot mürekkep bulutu püskürtür, hızla kaçar ve renk değiştirir.'),
+  'es': ('Pulpo de neón', 'Ocho brazos con voluntad propia buscan tu ratón. Haz clic y el pulpo suelta una nube de tinta, sale disparado y cambia de color.'),
+  'fr': ('Pieuvre néon', "Huit bras animés de leur propre volonté cherchent votre souris. Cliquez : la pieuvre lâche un nuage d'encre, file et change de couleur."),
+ },
  'neonqualle': {
   'en': ('Neon Jellyfish', 'Glowing jellyfish pulse through the dark deep, and the largest follows your mouse. A click sends an electric shock from the tentacles to that very spot.'),
   'tr': ('Neon Denizanaları', 'Parlayan denizanaları karanlık derinlikte süzülür, en büyüğü fareni takip eder. Tıkladığında dokunaçlardan tam oraya bir elektrik şoku sıçrar.'),

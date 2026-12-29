@@ -4,6 +4,8 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.WallpaperManager
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.ActivityInfo
@@ -43,10 +45,14 @@ class MainActivity : Activity() {
     private var loaded = false // Galerie ist gezeichnet, die Startanimation darf enden
     private var opened = false // Galerie ist hereingekommen
     private var backCallback: Any? = null
+    private var link: String? = null // Inhalt eines Verbindungslinks, bis die Galerie bereit ist
+    private val tilt by lazy { Tilt(this) { x, y -> js("App.tilt($x,$y)") } }
+    private val updater by lazy { Updater(this) { o -> runOnUiThread { js("App.update($o)") } } }
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
         store = Store(this)
+        if (state == null) readLink(intent)
         root = FrameLayout(this)
         setContentView(root)
         edgeToEdge()
@@ -55,6 +61,17 @@ class MainActivity : Activity() {
         // Vor Android 12 erst das Logo zeichnen, dann laden: Die WebView zu erzeugen hält die Oberfläche kurz an
         if (state == null && Build.VERSION.SDK_INT < 31) root.postDelayed({ if (!isDestroyed) build() }, 80) else build()
     }
+
+    override fun onNewIntent(i: Intent) { super.onNewIntent(i); readLink(i); passLink() }
+
+    /** „Handy und PC verbinden“: asciilive://connect?d=… oder die Projektseite mit …#… Die Galerie prüft den Inhalt und fragt nach. */
+    private fun readLink(i: Intent?) {
+        val u = i?.data ?: return
+        if (i.action != Intent.ACTION_VIEW) return
+        val code = (if (u.scheme == "asciilive") u.getQueryParameter("d") else u.fragment) ?: return
+        if (CODE.matches(code)) link = code
+    }
+    private fun passLink() { val c = link ?: return; if (!ready || !loaded) return; link = null; js("App.connect('$c')") }
 
     private fun build() {
         ready = false
@@ -169,8 +186,8 @@ class MainActivity : Activity() {
     override fun onBackPressed() = back()
 
     override fun onResume() { super.onResume(); web?.onResume(); js("App.resume()") }
-    override fun onPause() { js("App.pause()"); web?.onPause(); super.onPause() }
-    override fun onDestroy() { root.removeAllViews(); web?.destroy(); web = null; super.onDestroy() }
+    override fun onPause() { tilt.set(false); js("App.pause()"); web?.onPause(); super.onPause() }
+    override fun onDestroy() { tilt.set(false); updater.close(); root.removeAllViews(); web?.destroy(); web = null; super.onDestroy() }
 
     private val component get() = ComponentName(this, WallService::class.java)
 
@@ -195,7 +212,7 @@ class MainActivity : Activity() {
         @SuppressLint("WebViewApiAvailability")
         @JavascriptInterface fun load(): String = JSONObject()
             .put("current", store.current).put("active", active()).put("data", store.data).put("lang", store.lang())
-            .put("version", BuildConfig.VERSION_NAME)
+            .put("version", BuildConfig.VERSION_NAME).put("sdk", Build.VERSION.SDK_INT)
             .put("webview", WebView.getCurrentWebViewPackage()?.versionName ?: "").toString()
 
         /** Die Galerie steht samt der ersten Vorschaubilder */
@@ -203,13 +220,22 @@ class MainActivity : Activity() {
             ready = true; loaded = true
             js("App.insets($bars)")
             root.invalidate()
+            passLink()
             if (opened) js("App.enter()") else root.postDelayed({ if (!opened) { opened = true; js("App.enter()") } }, 1500) // falls das System keine Startanimation zeigt
         }
+        @JavascriptInterface fun tilt(on: Boolean) = runOnUiThread { tilt.set(on && store.depth() > 0) }
+        @JavascriptInterface fun checkUpdate(manual: Boolean) = updater.check(manual)
+        @JavascriptInterface fun installUpdate() = runOnUiThread { updater.install() }
+        @JavascriptInterface fun skipUpdate() = updater.skip()
+        @JavascriptInterface fun copy(text: String) = runOnUiThread { getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("ascii live", text)) }
+        @JavascriptInterface fun share(text: String) = runOnUiThread { startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), null)) }
         @JavascriptInterface fun canBack(on: Boolean) = runOnUiThread { catchBack(on) }
         @JavascriptInterface fun save(json: String) { try { store.data = JSONObject(json) } catch (_: JSONException) { /* nichts speichern */ } }
         @JavascriptInterface fun url(id: String): String = store.url(id)
         @JavascriptInterface fun apply(id: String): String { store.current = id; return if (active()) "ok" else picker() }
         @JavascriptInterface fun picker(): String = this@MainActivity.picker()
+        /** Legt das gerade sichtbare Bild als Standbild unter den Live-Hintergrund; danach muss ascii live neu bestätigt werden */
+        @JavascriptInterface fun under() = runOnUiThread { Under.take(this@MainActivity) { ok -> js("App.under($ok)"); if (ok) this@MainActivity.picker() } }
         @JavascriptInterface fun open(url: String) {
             if (!url.startsWith("https://github.com/samet04/") && !url.startsWith("https://samet04.github.io/")) return
             try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) } catch (_: ActivityNotFoundException) { /* kein Browser */ }
@@ -217,4 +243,6 @@ class MainActivity : Activity() {
         /** Vollbild-Vorschau bleibt im Hochformat, damit sie dem Startbildschirm entspricht */
         @JavascriptInterface fun portrait(on: Boolean) = runOnUiThread { requestedOrientation = if (on) ActivityInfo.SCREEN_ORIENTATION_PORTRAIT else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
     }
+
+    private companion object { val CODE = Regex("[01][\\w-]{8,20000}") }
 }

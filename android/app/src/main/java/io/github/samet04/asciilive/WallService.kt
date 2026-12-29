@@ -64,6 +64,7 @@ class WallService : WallpaperService() {
         private val stats = object : Runnable {
             override fun run() { ui.removeCallbacks(this); if (running() && id == "kacheln") { send(systemInfo()); ui.postDelayed(this, 5000) } }
         }
+        private val tilt = Tilt(this@WallService) { x, y -> js("window.AsciiLive&&AsciiLive.tiltTo&&AsciiLive.tiltTo($x,$y)") }
         private val lifted = Runnable { mouse(-1f, -1f, inside = false, down = false) }
 
         override fun onCreate(holder: SurfaceHolder) {
@@ -85,6 +86,7 @@ class WallService : WallpaperService() {
         override fun onDestroy() {
             store.prefs.unregisterOnSharedPreferenceChangeListener(this)
             unregisterReceiver(power)
+            tilt.set(false)
             ui.removeCallbacksAndMessages(null)
             release()
             super.onDestroy()
@@ -146,6 +148,7 @@ class WallService : WallpaperService() {
             override fun onPageFinished(view: WebView, u: String) {
                 if (view !== web) return
                 ready = true
+                focus()
                 updateRunning()
                 stats.run()
                 ui.postDelayed({ cover?.takeIf { ready }?.let { c -> c.animate().alpha(0f).setDuration(450).withEndAction { c.visibility = ImageView.GONE; c.setImageDrawable(null) } } }, 500)
@@ -173,7 +176,7 @@ class WallService : WallpaperService() {
         override fun onVisibilityChanged(visible: Boolean) {
             super.onVisibilityChanged(visible)
             if (visible && !isPreview) store.rotateIfDue()
-            if (visible) load()
+            if (visible) { load(); focus() }
             updateRunning()
         }
 
@@ -182,11 +185,15 @@ class WallService : WallpaperService() {
             web?.apply { if (run || isVisible) onResume() else onPause() }
             js("window.AsciiLive&&AsciiLive.setPaused(${!run})")
             if (run) stats.run() else ui.removeCallbacks(stats)
+            tilt.set(run && store.depth() > 0)
         }
+
+        /** Fokus-Modus: Das Wallpaper rechnet selbst, es braucht nur Startzeit und Dauer */
+        private fun focus() = js("window.AsciiLive&&AsciiLive.setFocus&&AsciiLive.setFocus(${store.focus})")
 
         override fun onSharedPreferenceChanged(p: SharedPreferences?, key: String?) {
             if (key == Store.DATA) setTouchEventsEnabled(store.settings.optBoolean("touch", true))
-            if (isVisible) { load(); updateRunning() }
+            if (isVisible) { load(); focus(); updateRunning() }
             else if (key == Store.CURRENT) colors()
         }
 

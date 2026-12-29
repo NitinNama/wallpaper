@@ -1,8 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Nur für die Wetter-Hintergründe (open-meteo.com). Alles andere ist in der App gesperrt, siehe Web.kt -->
+    <!-- Für das Wetter (open-meteo.com) und die Frage nach Updates (GitHub). Alles andere ist in der App gesperrt, siehe Web.kt -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Standbild unter den Live-Hintergrund legen (nur auf Wunsch, siehe Under.kt) -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
+    <!-- Updates aus der App heraus einspielen; Android fragt dabei jedes Mal nach -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <permission android:name="io.github.samet04.asciilive.INTERNAL" android:protectionLevel="signature" />
+    <uses-permission android:name="io.github.samet04.asciilive.INTERNAL" />
+
+    <uses-feature android:name="android.hardware.sensor.gyroscope" android:required="false" />
+    <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
 
     <uses-feature android:name="android.software.live_wallpaper" android:required="true" />
     <uses-feature android:glEsVersion="0x00030000" android:required="false" />
@@ -32,6 +41,19 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- „Handy und PC verbinden“: Der QR-Code öffnet die Projektseite, und die reicht den Inhalt hierher weiter -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="asciilive" android:host="connect" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="samet04.github.io" android:pathPrefix="/AsciiLive/connect" />
             </intent-filter>
         </activity>
 

@@ -47,6 +47,12 @@ public sealed class TrayApp : ApplicationContext
     private readonly Features.Pomodoro _pomodoro = new();
     private readonly System.Windows.Forms.Timer _pomodoroTimer = new() { Interval = 1000 };
     private long _pomodoroPhase;
+    private readonly System.Windows.Forms.Timer _focusTimer = new() { Interval = 1000 };
+    private long _focusPhase;
+    private readonly System.Windows.Forms.Timer _weatherTimer = new() { Interval = 60_000 };
+    private string? _weather; // letzte Antwort als Nachricht an die Wallpaper
+    private DateTime _weatherAt;
+    private bool _weatherBusy;
     private readonly System.Windows.Forms.Timer _dayNightTimer = new() { Interval = 20_000 };
     private bool? _isDay; // zuletzt angewendete Tageszeit
     private bool _locating;
@@ -106,6 +112,8 @@ public sealed class TrayApp : ApplicationContext
         _lockTimer.Tick += async (_, _) => { _lockTimer.Stop(); await SetLockScreen(manual: false); };
         _mediaTimer.Tick += async (_, _) => await PumpMedia();
         _pomodoroTimer.Tick += (_, _) => CheckPomodoro();
+        _focusTimer.Tick += (_, _) => CheckFocus();
+        _weatherTimer.Tick += (_, _) => UpdateWeather();
         _dayNightTimer.Tick += (_, _) => CheckDayNight();
         SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
         _hotkeys.Pressed += OnHotkey;
@@ -137,6 +145,9 @@ public sealed class TrayApp : ApplicationContext
 
         Sync();
         UpdateLocation();
+        SetFocus(Settings.Focus);
+        _weatherTimer.Start();
+        UpdateWeather();
         if (showGallery || firstRun) ShowGallery();
         if (firstRun) Settings.Save();
     }
@@ -241,7 +252,7 @@ public sealed class TrayApp : ApplicationContext
             {
                 if (_hosts.TryGetValue(key, out var h) && ReferenceEquals(h, host)) _hosts.Remove(key);
             };
-            host.Loaded += h => { if (NeedsTile(h.WallpaperId, "pomodoroTile")) h.PostJson(_pomodoro.ToJson()); _lastMedia = null; };
+            host.Loaded += h => { PushExtras(h); if (NeedsTile(h.WallpaperId, "pomodoroTile")) h.PostJson(_pomodoro.ToJson()); _lastMedia = null; };
             _hosts[key] = host;
             host.Show();
             if (!testWindow && _target != null && !host.Embed(_target))
@@ -398,6 +409,58 @@ public sealed class TrayApp : ApplicationContext
         _tray.ShowBalloonTip(6000, "AsciiLive", Loc.Get(phase switch { "focus" => "pomodoroFocus", "longBreak" => "pomodoroLong", _ => "pomodoroShort" }), ToolTipIcon.Info);
     }
 
+    // ================================================================== Fokus-Modus
+
+    /// <summary>Starten, anhalten, fortsetzen (neuer Stand) oder beenden (null). Die Wallpaper laufen ohne Neuladen weiter.</summary>
+    public void SetFocus(Features.FocusTimer? f)
+    {
+        Settings.Focus = f;
+        _focusPhase = f?.Phase(DateTimeOffset.UtcNow) ?? 0;
+        if (f is { Held: 0 }) _focusTimer.Start(); else _focusTimer.Stop();
+        foreach (var h in _hosts.Values) if (!h.IsDisposed) h.PostJson(Features.FocusTimer.Message(f));
+    }
+
+    /// <summary>Beim Wechsel Bescheid geben, auch wenn der Desktop verdeckt ist.</summary>
+    private void CheckFocus()
+    {
+        if (Settings.Focus is not { } f) return;
+        long p = f.Phase(DateTimeOffset.UtcNow);
+        if (p == _focusPhase) return;
+        _focusPhase = p;
+        _tray.ShowBalloonTip(6000, "AsciiLive", Loc.Get(p % 2 == 0 ? "pomodoroFocus" : "pomodoroShort"), ToolTipIcon.Info);
+    }
+
+    /// <summary>Was ein frisch geladenes Wallpaper wissen muss: Fokus-Modus und Wetter.</summary>
+    private void PushExtras(WallpaperHostForm h)
+    {
+        if (Settings.Focus != null) h.PostJson(Features.FocusTimer.Message(Settings.Focus));
+        if (_weather != null && WeatherWanted) h.PostJson(_weather);
+    }
+
+    // ================================================================== Wetter in jeder Szene
+
+    private bool WeatherWanted => Settings.WeatherAll || Settings.Values.Values.Any(WallpaperInfo.WantsWeather);
+
+    /// <summary>Höchstens alle 15 Minuten nachfragen und nur, solange ein Wallpaper zu sehen ist.</summary>
+    private async void UpdateWeather(bool force = false)
+    {
+        if (!WeatherWanted) { _weather = null; _weatherAt = DateTime.MinValue; return; }
+        if (_weatherBusy || _exiting || (!force && (DateTime.Now - _weatherAt < TimeSpan.FromMinutes(15) || !_hosts.Values.Any(h => !h.IsDisposed && !h.IsPaused)))) return;
+        _weatherBusy = true;
+        try
+        {
+            bool auto = Settings.WeatherAuto;
+            if (auto && Settings.LocationLat == null) return; // kommt mit UpdateLocation nach
+            _weatherAt = DateTime.Now;
+            var json = await Features.WeatherService.GetAsync(Settings.WeatherCity, auto ? Settings.LocationLat : null, auto ? Settings.LocationLon : null, Loc.Lang);
+            if (json == null || _exiting) return;
+            _weather = json;
+            foreach (var h in _hosts.Values) if (!h.IsDisposed) h.PostJson(json);
+        }
+        catch (Exception ex) { WebViewSetup.Log("Wetter: " + ex.Message); }
+        finally { _weatherBusy = false; }
+    }
+
     // ================================================================== Farbthema, Standort, Tag/Nacht
 
     /// <summary>Farbthema für die Wallpaper; "accent" wird zur aktuellen Akzentfarbe von Windows.</summary>
@@ -435,7 +498,7 @@ public sealed class TrayApp : ApplicationContext
     /// <summary>Standort holen, wenn ihn ein Wallpaper oder der Tag/Nacht-Wechsel braucht (höchstens alle 6 Stunden).</summary>
     private async void UpdateLocation(bool force = false)
     {
-        bool wanted = (Settings.DayNight.Enabled && Settings.DayNight.BySun) || Settings.Values.Values.Any(WallpaperInfo.WantsLocation);
+        bool wanted = (Settings.DayNight.Enabled && Settings.DayNight.BySun) || Settings.Values.Values.Any(WallpaperInfo.WantsLocation) || (Settings.WeatherAuto && WeatherWanted);
         if (!wanted)
         {
             // nicht mehr gebraucht: Standort auch nicht länger aufbewahren
@@ -461,6 +524,7 @@ public sealed class TrayApp : ApplicationContext
             Settings.Save();
             Sync();
             CheckDayNight();
+            UpdateWeather(force: true);
             _gallery?.Post(new JsonObject { ["type"] = "location", ["loc"] = LocationParam() });
         }
         catch (Exception ex) { WebViewSetup.Log("Standort: " + ex.Message); }
@@ -553,7 +617,8 @@ public sealed class TrayApp : ApplicationContext
     }
 
     /// <summary>Maus für Wallpaper, die darauf reagieren, und für das Haustier.</summary>
-    private bool NeedsMouse(WallpaperHostForm h) => Library.Find(h.WallpaperId)?.UsesMouse == true || (Settings.Pet != "" && h.Screen.Primary);
+    private bool NeedsMouse(WallpaperHostForm h) => Library.Find(h.WallpaperId)?.UsesMouse == true || (Settings.Pet != "" && h.Screen.Primary) || Settings.Depth > 0 || Settings.WeatherAll ||
+        (Library.Find(h.WallpaperId) is { } w && Settings.GetValues(w.Id) is { } v && (v["layer"] is JsonValue l && l.TryGetValue<string>(out var s) && s is not ("" or "none") || v["mix"] is JsonValue x && x.TryGetValue<string>(out var y) && y != ""));
 
     private void PumpMouse()
     {
@@ -646,6 +711,7 @@ public sealed class TrayApp : ApplicationContext
         foreach (var h in _hosts.Values)
             if (h.WallpaperId == id && UrlFor(w, values, h.Screen, h.Area) is var url && h.Url != url) h.Navigate(url);
         UpdateLocation();
+        UpdateWeather();
         UpdateAudio(); // neue Kacheln brauchen evtl. andere Datenquellen
     }
 
@@ -654,7 +720,7 @@ public sealed class TrayApp : ApplicationContext
     {
         bool pet = Settings.Pet != "" && screen.Primary;
         int floor = pet ? Math.Max(0, area.Bottom - screen.WorkingArea.Bottom) : 0;
-        return w.BuildUrl(values, Settings.FpsMax, Loc.Lang, ResolveTheme(), w.Source == "community" ? null : LocationParam(), pet ? Settings.Pet : null, floor);
+        return w.BuildUrl(values, Settings.FpsMax, Loc.Lang, ResolveTheme(), w.Source == "community" ? null : LocationParam(), pet ? Settings.Pet : null, floor, Settings.Depth, Settings.WeatherAll);
     }
 
     public void StopWallpaper(string? monitor)
@@ -743,6 +809,32 @@ public sealed class TrayApp : ApplicationContext
                 Sync(); // Adresse ändert sich → Wallpaper laden mit Haustier
                 UpdateMouse();
                 return;
+            case "depth":
+                Settings.Depth = double.TryParse(value?.ToString(), System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var depth) ? Math.Clamp(depth, 0, 1.5) : 0;
+                Settings.Save();
+                Sync(); // Adresse ändert sich
+                UpdateMouse();
+                return;
+            case "weatherAll":
+            case "weatherAuto":
+            case "weatherCity":
+                if (key == "weatherCity") { var city = (value?.GetValue<string>() ?? "").Trim(); Settings.WeatherCity = city.Length > 80 ? city[..80] : city; }
+                else if (key == "weatherAll") Settings.WeatherAll = value?.GetValue<bool>() ?? false;
+                else Settings.WeatherAuto = value?.GetValue<bool>() ?? false;
+                Settings.Save();
+                UpdateLocation();
+                Sync();
+                UpdateMouse();
+                UpdateWeather(force: true);
+                return;
+            case "focus":
+                SetFocus(Features.FocusTimer.FromJson(value));
+                break;
+            case "focusWork":
+            case "focusRest":
+                int min2 = value is JsonValue mv && mv.TryGetValue<int>(out var mi) ? Math.Clamp(mi, 1, 180) : 25;
+                if (key == "focusWork") Settings.FocusWork = min2; else Settings.FocusRest = min2;
+                break;
             case "saverOn":
             case "saverMinutes":
                 try
@@ -1259,6 +1351,13 @@ public sealed class TrayApp : ApplicationContext
                 ["lockScreenAuto"] = Settings.LockScreenAuto,
                 ["colorTheme"] = Settings.ColorTheme,
                 ["pet"] = Settings.Pet,
+                ["depth"] = Settings.Depth.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture),
+                ["weatherAll"] = Settings.WeatherAll,
+                ["weatherAuto"] = Settings.WeatherAuto,
+                ["weatherCity"] = Settings.WeatherCity,
+                ["focus"] = Settings.Focus?.ToJson(),
+                ["focusWork"] = Settings.FocusWork,
+                ["focusRest"] = Settings.FocusRest,
                 ["userNetwork"] = Settings.UserNetwork,
                 ["saverOn"] = SafeSaver(),
                 ["saverMinutes"] = Features.ScreenSaver.Minutes.ToString(),
@@ -1417,6 +1516,13 @@ public sealed class TrayApp : ApplicationContext
             if (_pomodoro.Started) _menu.Items.Add(new ToolStripMenuItem(Loc.Get("pomodoroReset"), null, (_, _) => PomodoroAction("reset")));
         }
 
+        // Fokus-Modus: starten und beenden ohne Umweg über die Galerie
+        _menu.Items.Add(new ToolStripMenuItem(Loc.Get(Settings.Focus == null ? "focusStart" : "focusStop"), null, (_, _) =>
+        {
+            SetSetting("focus", Settings.Focus != null ? null : new JsonObject { ["start"] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), ["work"] = Settings.FocusWork, ["rest"] = Settings.FocusRest });
+            _gallery?.PostState();
+        }) { Enabled = anyActive || Settings.Focus != null });
+
         var monitors = Monitors();
         if (monitors.Count <= 1)
         {
@@ -1478,6 +1584,8 @@ public sealed class TrayApp : ApplicationContext
         _lockTimer.Stop();
         _mediaTimer.Stop();
         _pomodoroTimer.Stop();
+        _focusTimer.Stop();
+        _weatherTimer.Stop();
         _dayNightTimer.Stop();
         _hotkeys.Dispose();
         _updateForm?.Close();
@@ -1511,6 +1619,8 @@ public sealed class TrayApp : ApplicationContext
             _lockTimer.Dispose();
             _mediaTimer.Dispose();
             _pomodoroTimer.Dispose();
+            _focusTimer.Dispose();
+            _weatherTimer.Dispose();
             _dayNightTimer.Dispose();
             _hotkeys.Dispose();
             _audio.Dispose();

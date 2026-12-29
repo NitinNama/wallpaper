@@ -49,7 +49,8 @@
 
   // ---------------------------------------------------------------- Quellen
   /** Zwei Player im Wechsel: Der zweite steht schon am Anfang bereit, dadurch läuft die Schleife ohne Ruckler. */
-  function videoSource(url, onFrame, onError) {
+  function videoSource(address, onFrame, onError) {
+    const safe = new URL(address, location.href); if (!["https:", "http:", "blob:"].includes(safe.protocol)) throw new Error("Adresse nicht erlaubt"); const url = safe.href;
     const make = () => { const v = document.createElement("video"); v.muted = true; v.playsInline = true; v.preload = "auto"; v.disablePictureInPicture = true; if (/^https:\/\/media\./.test(url)) v.crossOrigin = "anonymous"; v.src = url; v.addEventListener("seeked", onFrame); return v; };
     let a = make(), b = null, ready = false, want = false, rate = 1, vol = 0, from = 0, to = 0, fade = 0, blending = false;
     a.addEventListener("error", () => { if (!ready) onError(); }, { once: true });

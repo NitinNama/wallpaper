@@ -62,6 +62,19 @@ public sealed class AppSettings
     /// <summary>Haustier über den Wallpapern: "" (keins), z. B. "cat-orange" oder "fish-gold".</summary>
     public string Pet { get; set; } = "";
 
+    /// <summary>Räumliche Tiefe: Die Szene folgt der Maus. 0 = aus, bis 1.5.</summary>
+    public double Depth { get; set; }
+
+    /// <summary>„Wetter in jeder Szene“: Ort als Name oder, mit WeatherAuto, der Standort von Windows.</summary>
+    public bool WeatherAll { get; set; }
+    public bool WeatherAuto { get; set; }
+    public string WeatherCity { get; set; } = "";
+
+    /// <summary>Laufender Fokus-Modus (null = aus) und die zuletzt gewählten Minuten.</summary>
+    public Features.FocusTimer? Focus { get; set; }
+    public int FocusWork { get; set; } = 25;
+    public int FocusRest { get; set; } = 5;
+
     /// <summary>Ein einziges Bild über alle Monitore statt eines Bildes pro Monitor.</summary>
     public bool Span { get; set; }
 

@@ -1,0 +1,341 @@
+{
+  "name": "Neon-Samurai",
+  "description": "Ein Samurai steht im Blütenregen vor der tiefen Sonne und richtet seine Klinge auf deine Maus. Ein Klick ist ein Schnitt quer durchs Bild, der die Blüten in seiner Bahn zerteilt.",
+  "category": "Maus-Interaktiv",
+  "author": "AsciiLive",
+  "version": "1.0.0",
+  "tags": [
+    "samurai",
+    "japan",
+    "schwert",
+    "neon"
+  ],
+  "entry": "index.html",
+  "heavy": true,
+  "mouse": true,
+  "free": true,
+  "properties": {
+    "color": {
+      "type": "select",
+      "label": "Farbe",
+      "default": "rubin",
+      "options": [
+        {
+          "value": "rubin",
+          "label": "Rubin"
+        },
+        {
+          "value": "stahl",
+          "label": "Blau"
+        },
+        {
+          "value": "jade",
+          "label": "Jade"
+        },
+        {
+          "value": "violett",
+          "label": "Violett"
+        }
+      ]
+    },
+    "size": {
+      "type": "slider",
+      "label": "Größe",
+      "min": 0.6,
+      "max": 1.4,
+      "step": 0.1,
+      "default": 1
+    },
+    "code": {
+      "type": "bool",
+      "label": "Code im Hintergrund",
+      "default": true
+    },
+    "fontSize": {
+      "type": "slider",
+      "label": "Zeichengröße (px)",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "default": 16
+    },
+    "glow": {
+      "type": "slider",
+      "label": "Leuchten",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "default": 0.6
+    },
+    "speed": {
+      "type": "slider",
+      "label": "Geschwindigkeit",
+      "min": 0.3,
+      "max": 2,
+      "step": 0.1,
+      "default": 1
+    },
+    "fps": {
+      "type": "slider",
+      "label": "Max. FPS",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "default": 40
+    }
+  },
+  "i18n": {
+    "en": {
+      "name": "Neon Samurai",
+      "description": "A samurai stands in a rain of petals before the low sun, his blade pointed at your mouse. A click is a cut right across the screen that splits the petals in its path.",
+      "labels": {
+        "color": "Color",
+        "size": "Size",
+        "code": "Code in the background",
+        "fontSize": "Character size (px)",
+        "glow": "Glow",
+        "speed": "Speed",
+        "fps": "Max. FPS"
+      },
+      "options": {
+        "color": {
+          "rubin": "Ruby",
+          "stahl": "Blue",
+          "jade": "Jade",
+          "violett": "Violet"
+        }
+      }
+    },
+    "tr": {
+      "name": "Neon Samuray",
+      "description": "Bir samuray alçak güneşin önünde, çiçek yağmurunda durur ve kılıcını farene doğrultur. Her tıklama, yolundaki yaprakları ikiye bölen bir kesiktir.",
+      "labels": {
+        "color": "Renk",
+        "size": "Boyut",
+        "code": "Arka planda kod",
+        "fontSize": "Karakter boyutu (px)",
+        "glow": "Parıltı",
+        "speed": "Hız",
+        "fps": "Maks. FPS"
+      },
+      "options": {
+        "color": {
+          "rubin": "Yakut",
+          "stahl": "Mavi",
+          "jade": "Yeşim",
+          "violett": "Mor"
+        }
+      }
+    },
+    "es": {
+      "name": "Samurái de neón",
+      "description": "Un samurái aguarda bajo una lluvia de pétalos ante el sol bajo, con la hoja apuntando a tu ratón. Cada clic es un tajo que parte los pétalos a su paso.",
+      "labels": {
+        "color": "Color",
+        "size": "Tamaño",
+        "code": "Código en el fondo",
+        "fontSize": "Tamaño de carácter (px)",
+        "glow": "Resplandor",
+        "speed": "Velocidad",
+        "fps": "FPS máx."
+      },
+      "options": {
+        "color": {
+          "rubin": "Rubí",
+          "stahl": "Azul",
+          "jade": "Jade",
+          "violett": "Violeta"
+        }
+      }
+    },
+    "fr": {
+      "name": "Samouraï néon",
+      "description": "Un samouraï se tient sous une pluie de pétales devant le soleil bas, sa lame pointée vers votre souris. Un clic, et il tranche l'écran et les pétales sur sa trajectoire.",
+      "labels": {
+        "color": "Couleur",
+        "size": "Taille",
+        "code": "Code en arrière-plan",
+        "fontSize": "Taille des caractères (px)",
+        "glow": "Lueur",
+        "speed": "Vitesse",
+        "fps": "IPS max."
+      },
+      "options": {
+        "color": {
+          "rubin": "Rubis",
+          "stahl": "Bleu",
+          "jade": "Jade",
+          "violett": "Violet"
+        }
+      }
+    },
+    "it": {
+      "name": "Samurai al neon",
+      "description": "Un samurai attende sotto una pioggia di petali davanti al sole basso, la lama puntata verso il mouse. Un clic è un fendente che taglia i petali sul suo cammino.",
+      "labels": {
+        "color": "Colore",
+        "size": "Dimensione",
+        "code": "Codice sullo sfondo",
+        "fontSize": "Dimensione caratteri (px)",
+        "glow": "Bagliore",
+        "speed": "Velocità",
+        "fps": "FPS max"
+      },
+      "options": {
+        "color": {
+          "rubin": "Rubino",
+          "stahl": "Blu",
+          "jade": "Giada",
+          "violett": "Viola"
+        }
+      }
+    },
+    "pt": {
+      "name": "Samurai neon",
+      "description": "Um samurai está sob uma chuva de pétalas diante do sol baixo, com a lâmina apontada para o mouse. Um clique é um corte que divide as pétalas no caminho.",
+      "labels": {
+        "color": "Cor",
+        "size": "Tamanho",
+        "code": "Código ao fundo",
+        "fontSize": "Tamanho dos caracteres (px)",
+        "glow": "Luminosidade",
+        "speed": "Velocidade",
+        "fps": "FPS máx."
+      },
+      "options": {
+        "color": {
+          "rubin": "Rubi",
+          "stahl": "Azul",
+          "jade": "Jade",
+          "violett": "Violeta"
+        }
+      }
+    },
+    "nl": {
+      "name": "Neonsamoerai",
+      "description": "Een samoerai staat in een regen van bloesem voor de lage zon en richt zijn kling op je muis. Een klik is een snede dwars door het beeld die de bloesem splijt.",
+      "labels": {
+        "color": "Kleur",
+        "size": "Grootte",
+        "code": "Code op de achtergrond",
+        "fontSize": "Tekengrootte (px)",
+        "glow": "Gloed",
+        "speed": "Snelheid",
+        "fps": "Max. FPS"
+      },
+      "options": {
+        "color": {
+          "rubin": "Robijn",
+          "stahl": "Blauw",
+          "jade": "Jade",
+          "violett": "Violet"
+        }
+      }
+    },
+    "pl": {
+      "name": "Neonowy samuraj",
+      "description": "Samuraj stoi w deszczu płatków na tle niskiego słońca i kieruje ostrze ku myszy. Kliknięcie to cięcie przez cały ekran, które rozcina płatki na swej drodze.",
+      "labels": {
+        "color": "Kolor",
+        "size": "Rozmiar",
+        "code": "Kod w tle",
+        "fontSize": "Rozmiar znaków (px)",
+        "glow": "Poświata",
+        "speed": "Prędkość",
+        "fps": "Maks. FPS"
+      },
+      "options": {
+        "color": {
+          "rubin": "Rubin",
+          "stahl": "Niebieski",
+          "jade": "Jadeit",
+          "violett": "Fioletowy"
+        }
+      }
+    },
+    "ru": {
+      "name": "Неоновый самурай",
+      "description": "Самурай стоит под дождём лепестков на фоне низкого солнца, направив клинок на мышь. Щелчок — это удар через весь экран, рассекающий лепестки на пути.",
+      "labels": {
+        "color": "Цвет",
+        "size": "Размер",
+        "code": "Код на фоне",
+        "fontSize": "Размер символов (px)",
+        "glow": "Свечение",
+        "speed": "Скорость",
+        "fps": "Макс. FPS"
+      },
+      "options": {
+        "color": {
+          "rubin": "Рубин",
+          "stahl": "Синий",
+          "jade": "Нефрит",
+          "violett": "Фиолетовый"
+        }
+      }
+    },
+    "ja": {
+      "name": "ネオンサムライ",
+      "description": "沈む陽を背に、花吹雪の中に立つ侍がマウスへ刃を向けます。クリックすると画面を横切る一太刀が、軌道上の花びらを両断します。",
+      "labels": {
+        "color": "色",
+        "size": "サイズ",
+        "code": "背景のコード",
+        "fontSize": "文字サイズ(px)",
+        "glow": "発光",
+        "speed": "速度",
+        "fps": "最大FPS"
+      },
+      "options": {
+        "color": {
+          "rubin": "ルビー",
+          "stahl": "ブルー",
+          "jade": "翡翠",
+          "violett": "バイオレット"
+        }
+      }
+    },
+    "ko": {
+      "name": "네온 사무라이",
+      "description": "낮은 해를 등지고 꽃비 속에 선 사무라이가 마우스를 향해 칼을 겨눕니다. 클릭하면 화면을 가르는 일격이 지나는 길의 꽃잎을 벱니다.",
+      "labels": {
+        "color": "색",
+        "size": "크기",
+        "code": "배경 코드",
+        "fontSize": "문자 크기 (px)",
+        "glow": "빛 번짐",
+        "speed": "속도",
+        "fps": "최대 FPS"
+      },
+      "options": {
+        "color": {
+          "rubin": "루비",
+          "stahl": "파랑",
+          "jade": "비취",
+          "violett": "보라색"
+        }
+      }
+    },
+    "zh": {
+      "name": "霓虹武士",
+      "description": "武士伫立于落日前的花雨之中，刀锋指向你的鼠标。点击便是一记横贯画面的斩击，将途经的花瓣一分为二。",
+      "labels": {
+        "color": "颜色",
+        "size": "大小",
+        "code": "背景代码",
+        "fontSize": "字符大小(px)",
+        "glow": "发光",
+        "speed": "速度",
+        "fps": "最大 FPS"
+      },
+      "options": {
+        "color": {
+          "rubin": "红宝石",
+          "stahl": "蓝色",
+          "jade": "翡翠",
+          "violett": "紫罗兰"
+        }
+      }
+    }
+  }
+}

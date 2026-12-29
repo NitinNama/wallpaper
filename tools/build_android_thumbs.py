@@ -15,7 +15,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEST = os.path.join(ROOT, "android", "app", "src", "main", "assets", "thumbs")
 W, H = 360, 640
 # Sekunden bis zum Bild, wo der Anfang noch nicht viel zeigt
-LATER = {"feuerwerk": 5, "silvester": 12, "tinte": 9, "terminal": 22, "systemstart": 14, "code-editor": 40, "fehlersuche": 40, "benchmark": 40, "netzwerk": 25, "matrix": 14}
+LATER = {"feuerwerk": 5, "silvester": 12, "tinte": 9, "terminal": 22, "systemstart": 14, "code-editor": 40, "fehlersuche": 40, "benchmark": 40, "netzwerk": 25, "matrix": 14, "neonwolf": 3.6, "neonkolibri": 3.6, "neonkrake": 3.6}
 
 
 class Quiet(http.server.SimpleHTTPRequestHandler):
@@ -41,7 +41,7 @@ async def main():
                 c = await b.new_context(viewport={"width": 412, "height": 732}, device_scale_factor=1.75)
                 pg = await c.new_page()
                 drawn = i.startswith("zeichnung-")  # Zeichnungen: das fertige Bild
-                await pg.goto(f"http://127.0.0.1:{srv.server_port}/wallpapers/{i}/index.html?lang=en&mobile=1" + ("&still=1" if drawn else ""))
+                await pg.goto(f"http://127.0.0.1:{srv.server_port}/wallpapers/{i}/index.html?lang=en&mobile=1" + ("&still=1" if drawn else "&hour=16.8" if i == "zeitbaum" else ""))
                 await pg.wait_for_function("window.AsciiLive && AsciiLive._ready", timeout=30000)
                 if drawn:
                     await pg.wait_for_timeout(1500)

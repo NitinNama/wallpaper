@@ -1,0 +1,341 @@
+{
+  "name": "Neon-Kolibri",
+  "description": "Ein Kolibri schwirrt um deine Maus und trinkt aus leuchtenden Blüten. Klickst du, wächst dort eine neue Blume empor, und er fliegt sofort hin.",
+  "category": "Maus-Interaktiv",
+  "author": "AsciiLive",
+  "version": "1.0.0",
+  "tags": [
+    "kolibri",
+    "vogel",
+    "blumen",
+    "neon"
+  ],
+  "entry": "index.html",
+  "heavy": true,
+  "mouse": true,
+  "free": true,
+  "properties": {
+    "color": {
+      "type": "select",
+      "label": "Farbe",
+      "default": "smaragd",
+      "options": [
+        {
+          "value": "smaragd",
+          "label": "Smaragd"
+        },
+        {
+          "value": "saphir",
+          "label": "Blau"
+        },
+        {
+          "value": "amethyst",
+          "label": "Violett"
+        },
+        {
+          "value": "rubin",
+          "label": "Rubin"
+        }
+      ]
+    },
+    "size": {
+      "type": "slider",
+      "label": "Größe",
+      "min": 0.6,
+      "max": 1.4,
+      "step": 0.1,
+      "default": 1
+    },
+    "code": {
+      "type": "bool",
+      "label": "Code im Hintergrund",
+      "default": true
+    },
+    "fontSize": {
+      "type": "slider",
+      "label": "Zeichengröße (px)",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "default": 16
+    },
+    "glow": {
+      "type": "slider",
+      "label": "Leuchten",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "default": 0.6
+    },
+    "speed": {
+      "type": "slider",
+      "label": "Geschwindigkeit",
+      "min": 0.3,
+      "max": 2,
+      "step": 0.1,
+      "default": 1
+    },
+    "fps": {
+      "type": "slider",
+      "label": "Max. FPS",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "default": 40
+    }
+  },
+  "i18n": {
+    "en": {
+      "name": "Neon Hummingbird",
+      "description": "A hummingbird buzzes around your mouse and drinks from glowing blossoms. Click and a new flower grows in that spot, and it flies straight there.",
+      "labels": {
+        "color": "Color",
+        "size": "Size",
+        "code": "Code in the background",
+        "fontSize": "Character size (px)",
+        "glow": "Glow",
+        "speed": "Speed",
+        "fps": "Max. FPS"
+      },
+      "options": {
+        "color": {
+          "smaragd": "Emerald",
+          "saphir": "Blue",
+          "amethyst": "Violet",
+          "rubin": "Ruby"
+        }
+      }
+    },
+    "tr": {
+      "name": "Neon Sinekkuşu",
+      "description": "Bir sinekkuşu farenin çevresinde uçar ve parlayan çiçeklerden içer. Tıkladığın yerde yeni bir çiçek büyür, o da hemen oraya uçar.",
+      "labels": {
+        "color": "Renk",
+        "size": "Boyut",
+        "code": "Arka planda kod",
+        "fontSize": "Karakter boyutu (px)",
+        "glow": "Parıltı",
+        "speed": "Hız",
+        "fps": "Maks. FPS"
+      },
+      "options": {
+        "color": {
+          "smaragd": "Zümrüt",
+          "saphir": "Mavi",
+          "amethyst": "Mor",
+          "rubin": "Yakut"
+        }
+      }
+    },
+    "es": {
+      "name": "Colibrí de neón",
+      "description": "Un colibrí revolotea alrededor de tu ratón y bebe de flores luminosas. Haz clic y ahí crece una flor nueva a la que acude al instante.",
+      "labels": {
+        "color": "Color",
+        "size": "Tamaño",
+        "code": "Código en el fondo",
+        "fontSize": "Tamaño de carácter (px)",
+        "glow": "Resplandor",
+        "speed": "Velocidad",
+        "fps": "FPS máx."
+      },
+      "options": {
+        "color": {
+          "smaragd": "Esmeralda",
+          "saphir": "Azul",
+          "amethyst": "Violeta",
+          "rubin": "Rubí"
+        }
+      }
+    },
+    "fr": {
+      "name": "Colibri néon",
+      "description": "Un colibri virevolte autour de votre souris et boit dans des fleurs lumineuses. Cliquez : une nouvelle fleur y pousse et il s'y précipite.",
+      "labels": {
+        "color": "Couleur",
+        "size": "Taille",
+        "code": "Code en arrière-plan",
+        "fontSize": "Taille des caractères (px)",
+        "glow": "Lueur",
+        "speed": "Vitesse",
+        "fps": "IPS max."
+      },
+      "options": {
+        "color": {
+          "smaragd": "Émeraude",
+          "saphir": "Bleu",
+          "amethyst": "Violet",
+          "rubin": "Rubis"
+        }
+      }
+    },
+    "it": {
+      "name": "Colibrì al neon",
+      "description": "Un colibrì volteggia intorno al mouse e beve da fiori luminosi. Fai clic e lì cresce un nuovo fiore verso cui vola subito.",
+      "labels": {
+        "color": "Colore",
+        "size": "Dimensione",
+        "code": "Codice sullo sfondo",
+        "fontSize": "Dimensione caratteri (px)",
+        "glow": "Bagliore",
+        "speed": "Velocità",
+        "fps": "FPS max"
+      },
+      "options": {
+        "color": {
+          "smaragd": "Smeraldo",
+          "saphir": "Blu",
+          "amethyst": "Viola",
+          "rubin": "Rubino"
+        }
+      }
+    },
+    "pt": {
+      "name": "Beija-flor neon",
+      "description": "Um beija-flor paira ao redor do mouse e bebe de flores luminosas. Clique e ali cresce uma nova flor, para onde ele voa na hora.",
+      "labels": {
+        "color": "Cor",
+        "size": "Tamanho",
+        "code": "Código ao fundo",
+        "fontSize": "Tamanho dos caracteres (px)",
+        "glow": "Luminosidade",
+        "speed": "Velocidade",
+        "fps": "FPS máx."
+      },
+      "options": {
+        "color": {
+          "smaragd": "Esmeralda",
+          "saphir": "Azul",
+          "amethyst": "Violeta",
+          "rubin": "Rubi"
+        }
+      }
+    },
+    "nl": {
+      "name": "Neonkolibrie",
+      "description": "Een kolibrie zoemt rond je muis en drinkt uit gloeiende bloemen. Klik en daar groeit een nieuwe bloem, waar hij meteen naartoe vliegt.",
+      "labels": {
+        "color": "Kleur",
+        "size": "Grootte",
+        "code": "Code op de achtergrond",
+        "fontSize": "Tekengrootte (px)",
+        "glow": "Gloed",
+        "speed": "Snelheid",
+        "fps": "Max. FPS"
+      },
+      "options": {
+        "color": {
+          "smaragd": "Smaragd",
+          "saphir": "Blauw",
+          "amethyst": "Violet",
+          "rubin": "Robijn"
+        }
+      }
+    },
+    "pl": {
+      "name": "Neonowy koliber",
+      "description": "Koliber krąży wokół myszy i pije ze świecących kwiatów. Kliknij, a wyrośnie tam nowy kwiat, do którego natychmiast poleci.",
+      "labels": {
+        "color": "Kolor",
+        "size": "Rozmiar",
+        "code": "Kod w tle",
+        "fontSize": "Rozmiar znaków (px)",
+        "glow": "Poświata",
+        "speed": "Prędkość",
+        "fps": "Maks. FPS"
+      },
+      "options": {
+        "color": {
+          "smaragd": "Szmaragd",
+          "saphir": "Niebieski",
+          "amethyst": "Fioletowy",
+          "rubin": "Rubin"
+        }
+      }
+    },
+    "ru": {
+      "name": "Неоновый колибри",
+      "description": "Колибри порхает вокруг мыши и пьёт из светящихся цветов. Щёлкните, и там вырастет новый цветок, к которому он сразу полетит.",
+      "labels": {
+        "color": "Цвет",
+        "size": "Размер",
+        "code": "Код на фоне",
+        "fontSize": "Размер символов (px)",
+        "glow": "Свечение",
+        "speed": "Скорость",
+        "fps": "Макс. FPS"
+      },
+      "options": {
+        "color": {
+          "smaragd": "Изумруд",
+          "saphir": "Синий",
+          "amethyst": "Фиолетовый",
+          "rubin": "Рубин"
+        }
+      }
+    },
+    "ja": {
+      "name": "ネオンハチドリ",
+      "description": "ハチドリがマウスのまわりを飛び、光る花の蜜を吸います。クリックするとそこに新しい花が咲き、すぐに飛んでいきます。",
+      "labels": {
+        "color": "色",
+        "size": "サイズ",
+        "code": "背景のコード",
+        "fontSize": "文字サイズ(px)",
+        "glow": "発光",
+        "speed": "速度",
+        "fps": "最大FPS"
+      },
+      "options": {
+        "color": {
+          "smaragd": "エメラルド",
+          "saphir": "ブルー",
+          "amethyst": "バイオレット",
+          "rubin": "ルビー"
+        }
+      }
+    },
+    "ko": {
+      "name": "네온 벌새",
+      "description": "벌새가 마우스 주위를 맴돌며 빛나는 꽃에서 꿀을 마십니다. 클릭하면 그 자리에 새 꽃이 자라고, 벌새가 곧장 날아갑니다.",
+      "labels": {
+        "color": "색",
+        "size": "크기",
+        "code": "배경 코드",
+        "fontSize": "문자 크기 (px)",
+        "glow": "빛 번짐",
+        "speed": "속도",
+        "fps": "최대 FPS"
+      },
+      "options": {
+        "color": {
+          "smaragd": "에메랄드",
+          "saphir": "파랑",
+          "amethyst": "보라색",
+          "rubin": "루비"
+        }
+      }
+    },
+    "zh": {
+      "name": "霓虹蜂鸟",
+      "description": "蜂鸟绕着鼠标盘旋，吮吸发光花朵的花蜜。点击处会长出一朵新花，它随即飞去。",
+      "labels": {
+        "color": "颜色",
+        "size": "大小",
+        "code": "背景代码",
+        "fontSize": "字符大小(px)",
+        "glow": "发光",
+        "speed": "速度",
+        "fps": "最大 FPS"
+      },
+      "options": {
+        "color": {
+          "smaragd": "祖母绿",
+          "saphir": "蓝色",
+          "amethyst": "紫罗兰",
+          "rubin": "红宝石"
+        }
+      }
+    }
+  }
+}

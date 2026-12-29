@@ -67,11 +67,10 @@ svg { display: block; }
 /* Übergänge: Kacheln blenden nacheinander ein, Seiten gleiten weich herein */
 @keyframes aw-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes aw-fade { from { opacity: 0; } to { opacity: 1; } }
-.grid.enter .tile { animation: aw-rise .38s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 24ms); }
 .page-enter { animation: aw-rise .32s cubic-bezier(.2, .8, .2, 1) both; }
 .fade-enter { animation: aw-fade .28s ease both; }
 @media (prefers-reduced-motion: reduce) {
-  .grid.enter .tile, .page-enter, .fade-enter { animation: none; }
+  .page-enter, .fade-enter { animation: none; }
   .nav .nav-indicator { transition: none; }
 }
 .nav .count { font-size: 12px; color: var(--faint); font-weight: 400; font-variant-numeric: tabular-nums; }
@@ -391,3 +390,27 @@ iframe.shot { position: fixed; left: 0; top: 0; width: 320px; height: 180px; bor
 .clip-opts label { display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--muted); }
 .clip-run p { margin: 8px 0 14px; font-size: 12.5px; }
 .group.off .row:not(:first-child) { opacity: .5; }
+
+/* ---------------------------------------------------------------- Bewegung (motion.js) und Dialoge für Fokus und Verbinden */
+.wait .app > * { opacity: 0; }
+.leaving[hidden] { display: grid !important; pointer-events: none; }
+.toast.leaving[hidden], .ct-pop.leaving[hidden], .import-box.leaving[hidden] { display: block !important; }
+.ct-pop { animation: none; transform-origin: top right; }
+.preview .hero { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; pointer-events: none; }
+.fly { position: fixed; z-index: 50; object-fit: cover; transform-origin: 0 0; pointer-events: none; will-change: transform; }
+.btn, .icon-btn, .ct-btn, .side-link, .segmented button { transition: background-color .2s, color .2s, border-color .2s, opacity .2s, transform .25s cubic-bezier(.2, 0, 0, 1); }
+.btn:active:not(:disabled), .ct-btn:active { transform: scale(.97); } .icon-btn:active { transform: scale(.88); }
+@media (prefers-reduced-motion: reduce) { .btn:active, .icon-btn:active, .ct-btn:active { transform: none; } }
+.fx-group summary { list-style: none; display: flex; align-items: center; justify-content: space-between; } .fx-group summary::-webkit-details-marker { display: none; }
+.fx-group summary::after { content: ""; width: 7px; height: 7px; margin-right: 4px; border: solid var(--muted); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform .26s cubic-bezier(.2, 0, 0, 1); }
+.fx-group[open]:not(.folding) summary::after { transform: translateY(3px) rotate(-135deg); }
+.fx-group + .fx-group { margin-top: 12px; } .prop-note { margin: 8px 0 0; color: var(--muted); font-size: 12px; }
+#focusBtn svg { flex: none; } #focusBtn.on { color: var(--brand); } #focusTime { font-variant-numeric: tabular-nums; }
+.text-in, .link-in { height: 32px; padding: 0 10px; width: 220px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: inherit; outline: 0; } .text-in:focus, .link-in:focus { border-color: var(--faint); }
+.pick { margin: 0 0 16px; } .pick-label { font-size: 13px; font-weight: 600; margin-bottom: 7px; } .pick .segmented { flex-wrap: wrap; } .pick .segmented button { flex: 1; justify-content: center; padding: 7px 10px; }
+.focus-state { text-align: center; color: var(--muted); margin-top: 6px; } .focus-big { text-align: center; font: 700 76px/1.2 "Cascadia Mono", Consolas, monospace; letter-spacing: -3px; font-variant-numeric: tabular-nums; transition: opacity .25s; } .focus-big.held { opacity: .45; }
+#moreCard .import-bar { margin: 14px 0 22px; } #moreCard .import-bar i { transition: width .4s linear; } #moreCard .modal-foot { margin-top: 18px; }
+.qr { display: block; width: 280px; height: 280px; margin: 4px auto 14px; border-radius: 12px; image-rendering: pixelated; } .modal-card p.center { text-align: center; font-size: 13px; margin-bottom: 16px; }
+.link-line { display: flex; gap: 8px; } .link-in { flex: 1; width: auto; } .modal-card .link-bad { color: #e0604a; margin: 8px 0 0; font-size: 13px; }
+.link-list { list-style: none; margin: 0; padding: 0; } .link-list li { padding: 11px 0; border-bottom: 1px solid var(--line); }
+.row > .btn { white-space: nowrap; flex: none; } #focusBtn:not(.on) #focusTime { display: none; } #focusBtn:not(.on) { padding: 0 9px; }

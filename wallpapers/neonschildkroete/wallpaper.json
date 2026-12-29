@@ -1,0 +1,341 @@
+{
+  "name": "Neon-Schildkröte",
+  "description": "Eine Meeresschildkröte gleitet mit weiten Flossenschlägen hinter deiner Maus her. Bei einem Klick läuft Licht Platte für Platte über ihren Panzer, und kleine Schildkröten schlüpfen los.",
+  "category": "Maus-Interaktiv",
+  "author": "AsciiLive",
+  "version": "1.0.0",
+  "tags": [
+    "schildkröte",
+    "meer",
+    "tier",
+    "neon"
+  ],
+  "entry": "index.html",
+  "heavy": true,
+  "mouse": true,
+  "free": true,
+  "properties": {
+    "color": {
+      "type": "select",
+      "label": "Farbe",
+      "default": "lagune",
+      "options": [
+        {
+          "value": "lagune",
+          "label": "Türkis"
+        },
+        {
+          "value": "ozean",
+          "label": "Ozean"
+        },
+        {
+          "value": "koralle",
+          "label": "Orange"
+        },
+        {
+          "value": "violett",
+          "label": "Violett"
+        }
+      ]
+    },
+    "size": {
+      "type": "slider",
+      "label": "Größe",
+      "min": 0.6,
+      "max": 1.4,
+      "step": 0.1,
+      "default": 1
+    },
+    "code": {
+      "type": "bool",
+      "label": "Code im Hintergrund",
+      "default": true
+    },
+    "fontSize": {
+      "type": "slider",
+      "label": "Zeichengröße (px)",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "default": 16
+    },
+    "glow": {
+      "type": "slider",
+      "label": "Leuchten",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "default": 0.6
+    },
+    "speed": {
+      "type": "slider",
+      "label": "Geschwindigkeit",
+      "min": 0.3,
+      "max": 2,
+      "step": 0.1,
+      "default": 1
+    },
+    "fps": {
+      "type": "slider",
+      "label": "Max. FPS",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "default": 40
+    }
+  },
+  "i18n": {
+    "en": {
+      "name": "Neon Turtle",
+      "description": "A sea turtle glides after your mouse with wide strokes of its flippers. Click and light runs across its shell plate by plate, and little turtles hatch.",
+      "labels": {
+        "color": "Color",
+        "size": "Size",
+        "code": "Code in the background",
+        "fontSize": "Character size (px)",
+        "glow": "Glow",
+        "speed": "Speed",
+        "fps": "Max. FPS"
+      },
+      "options": {
+        "color": {
+          "lagune": "Turquoise",
+          "ozean": "Ocean",
+          "koralle": "Orange",
+          "violett": "Violet"
+        }
+      }
+    },
+    "tr": {
+      "name": "Neon Kaplumbağa",
+      "description": "Bir deniz kaplumbağası geniş yüzgeç vuruşlarıyla farenin peşinden süzülür. Tıklayınca ışık kabuğunda plaka plaka yayılır ve yavrular ortaya çıkar.",
+      "labels": {
+        "color": "Renk",
+        "size": "Boyut",
+        "code": "Arka planda kod",
+        "fontSize": "Karakter boyutu (px)",
+        "glow": "Parıltı",
+        "speed": "Hız",
+        "fps": "Maks. FPS"
+      },
+      "options": {
+        "color": {
+          "lagune": "Turkuaz",
+          "ozean": "Okyanus",
+          "koralle": "Turuncu",
+          "violett": "Mor"
+        }
+      }
+    },
+    "es": {
+      "name": "Tortuga de neón",
+      "description": "Una tortuga marina se desliza tras tu ratón con amplias brazadas. Con un clic, la luz recorre su caparazón placa a placa y nacen pequeñas tortugas.",
+      "labels": {
+        "color": "Color",
+        "size": "Tamaño",
+        "code": "Código en el fondo",
+        "fontSize": "Tamaño de carácter (px)",
+        "glow": "Resplandor",
+        "speed": "Velocidad",
+        "fps": "FPS máx."
+      },
+      "options": {
+        "color": {
+          "lagune": "Turquesa",
+          "ozean": "Océano",
+          "koralle": "Naranja",
+          "violett": "Violeta"
+        }
+      }
+    },
+    "fr": {
+      "name": "Tortue néon",
+      "description": "Une tortue marine glisse derrière votre souris à grands coups de nageoires. Un clic, et la lumière parcourt sa carapace plaque par plaque tandis que naissent de petites tortues.",
+      "labels": {
+        "color": "Couleur",
+        "size": "Taille",
+        "code": "Code en arrière-plan",
+        "fontSize": "Taille des caractères (px)",
+        "glow": "Lueur",
+        "speed": "Vitesse",
+        "fps": "IPS max."
+      },
+      "options": {
+        "color": {
+          "lagune": "Turquoise",
+          "ozean": "Océan",
+          "koralle": "Orange",
+          "violett": "Violet"
+        }
+      }
+    },
+    "it": {
+      "name": "Tartaruga al neon",
+      "description": "Una tartaruga marina scivola dietro al mouse con ampie bracciate. Con un clic la luce percorre il guscio placca dopo placca e nascono piccole tartarughe.",
+      "labels": {
+        "color": "Colore",
+        "size": "Dimensione",
+        "code": "Codice sullo sfondo",
+        "fontSize": "Dimensione caratteri (px)",
+        "glow": "Bagliore",
+        "speed": "Velocità",
+        "fps": "FPS max"
+      },
+      "options": {
+        "color": {
+          "lagune": "Turchese",
+          "ozean": "Oceano",
+          "koralle": "Arancione",
+          "violett": "Viola"
+        }
+      }
+    },
+    "pt": {
+      "name": "Tartaruga neon",
+      "description": "Uma tartaruga marinha desliza atrás do mouse com amplas nadadas. Com um clique, a luz percorre o casco placa por placa e nascem tartaruguinhas.",
+      "labels": {
+        "color": "Cor",
+        "size": "Tamanho",
+        "code": "Código ao fundo",
+        "fontSize": "Tamanho dos caracteres (px)",
+        "glow": "Luminosidade",
+        "speed": "Velocidade",
+        "fps": "FPS máx."
+      },
+      "options": {
+        "color": {
+          "lagune": "Turquesa",
+          "ozean": "Oceano",
+          "koralle": "Laranja",
+          "violett": "Violeta"
+        }
+      }
+    },
+    "nl": {
+      "name": "Neonschildpad",
+      "description": "Een zeeschildpad glijdt met brede vinslagen achter je muis aan. Klik en licht loopt plaat voor plaat over haar schild, en kleine schildpadjes komen tevoorschijn.",
+      "labels": {
+        "color": "Kleur",
+        "size": "Grootte",
+        "code": "Code op de achtergrond",
+        "fontSize": "Tekengrootte (px)",
+        "glow": "Gloed",
+        "speed": "Snelheid",
+        "fps": "Max. FPS"
+      },
+      "options": {
+        "color": {
+          "lagune": "Turquoise",
+          "ozean": "Oceaan",
+          "koralle": "Oranje",
+          "violett": "Violet"
+        }
+      }
+    },
+    "pl": {
+      "name": "Neonowy żółw",
+      "description": "Żółw morski sunie za myszą szerokimi ruchami płetw. Kliknij, a światło przebiegnie płytka po płytce po jego skorupie i wyklują się małe żółwiki.",
+      "labels": {
+        "color": "Kolor",
+        "size": "Rozmiar",
+        "code": "Kod w tle",
+        "fontSize": "Rozmiar znaków (px)",
+        "glow": "Poświata",
+        "speed": "Prędkość",
+        "fps": "Maks. FPS"
+      },
+      "options": {
+        "color": {
+          "lagune": "Turkus",
+          "ozean": "Ocean",
+          "koralle": "Pomarańczowy",
+          "violett": "Fioletowy"
+        }
+      }
+    },
+    "ru": {
+      "name": "Неоновая черепаха",
+      "description": "Морская черепаха скользит за мышью широкими взмахами ласт. Щёлкните, и свет пробежит по панцирю, пластина за пластиной, а рядом появятся черепашата.",
+      "labels": {
+        "color": "Цвет",
+        "size": "Размер",
+        "code": "Код на фоне",
+        "fontSize": "Размер символов (px)",
+        "glow": "Свечение",
+        "speed": "Скорость",
+        "fps": "Макс. FPS"
+      },
+      "options": {
+        "color": {
+          "lagune": "Бирюзовый",
+          "ozean": "Океан",
+          "koralle": "Оранжевый",
+          "violett": "Фиолетовый"
+        }
+      }
+    },
+    "ja": {
+      "name": "ネオンタートル",
+      "description": "ウミガメが大きくひれを動かし、マウスを追って滑るように泳ぎます。クリックすると光が甲羅を一枚ずつ走り、子ガメが生まれます。",
+      "labels": {
+        "color": "色",
+        "size": "サイズ",
+        "code": "背景のコード",
+        "fontSize": "文字サイズ(px)",
+        "glow": "発光",
+        "speed": "速度",
+        "fps": "最大FPS"
+      },
+      "options": {
+        "color": {
+          "lagune": "ターコイズ",
+          "ozean": "海",
+          "koralle": "オレンジ",
+          "violett": "バイオレット"
+        }
+      }
+    },
+    "ko": {
+      "name": "네온 거북",
+      "description": "바다거북이 지느러미를 크게 저으며 마우스를 따라 미끄러지듯 헤엄칩니다. 클릭하면 빛이 등딱지를 한 판씩 타고 흐르고 새끼 거북들이 태어납니다.",
+      "labels": {
+        "color": "색",
+        "size": "크기",
+        "code": "배경 코드",
+        "fontSize": "문자 크기 (px)",
+        "glow": "빛 번짐",
+        "speed": "속도",
+        "fps": "최대 FPS"
+      },
+      "options": {
+        "color": {
+          "lagune": "청록",
+          "ozean": "바다",
+          "koralle": "주황",
+          "violett": "보라색"
+        }
+      }
+    },
+    "zh": {
+      "name": "霓虹海龟",
+      "description": "一只海龟舒展鳍肢，跟随鼠标滑行。点击后，光芒会逐片掠过龟壳，小海龟随之诞生。",
+      "labels": {
+        "color": "颜色",
+        "size": "大小",
+        "code": "背景代码",
+        "fontSize": "字符大小(px)",
+        "glow": "发光",
+        "speed": "速度",
+        "fps": "最大 FPS"
+      },
+      "options": {
+        "color": {
+          "lagune": "青绿",
+          "ozean": "海洋",
+          "koralle": "橙色",
+          "violett": "紫罗兰"
+        }
+      }
+    }
+  }
+}

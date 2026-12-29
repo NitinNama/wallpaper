@@ -44,9 +44,18 @@ class Store(private val ctx: Context) {
             .appendQueryParameter("dpr", dpr)
             .appendQueryParameter("fpsMax", fps)
         set.optString("theme").takeIf { it.isNotEmpty() }?.let { u.appendQueryParameter("theme", it) }
+        depth(set).takeIf { it > 0 }?.let { u.appendQueryParameter("depth", it.toString()) }
+        if (set.optBoolean("wx", false)) u.appendQueryParameter("wx", "1")
+        set.optString("city").trim().takeIf { it.isNotEmpty() }?.let { u.appendQueryParameter("city", it) }
         if (values != null && values.length() > 0) u.appendQueryParameter("p", values.toString())
         return u.build().toString()
     }
+
+    /** Stärke der räumlichen Tiefe, 0 = aus */
+    fun depth(set: JSONObject = settings): Double = set.optDouble("depth", DEPTH).takeIf { it in 0.0..1.5 } ?: DEPTH
+
+    /** Laufender Fokus-Modus als JSON für das Wallpaper oder "null" */
+    val focus: String get() = settings.optJSONObject("focus")?.toString() ?: "null"
 
     /** Automatischer Wechsel: wird geprüft, sobald der Startbildschirm sichtbar wird. */
     fun rotateIfDue() {
@@ -72,6 +81,7 @@ class Store(private val ctx: Context) {
         const val CURRENT = "current"
         const val DATA = "data"
         const val CHANGED = "changed"
+        const val DEPTH = 0.9
         val LANGS = setOf("de", "en", "tr", "es", "fr", "it", "pt", "nl", "pl", "ru", "ja", "ko", "zh")
         private val ID = Regex("[a-z0-9-]{1,60}")
     }

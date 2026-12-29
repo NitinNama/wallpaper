@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Connect phone and PC – ascii//live</title>
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#0f0f10">
+  <!-- Diese Seite ist nur die Brücke vom QR-Code in die App. Der Inhalt steht hinter dem # und verlässt das Gerät nicht. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; img-src data:">
+  <style>
+    :root { color-scheme: dark; } * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 32px 22px; background: #0f0f10; color: #ececee; font: 16px/1.55 system-ui, Roboto, sans-serif; }
+    main { width: min(420px, 100%); } .word { font: 700 24px/1 ui-monospace, Consolas, monospace; text-decoration: none; color: inherit; } .word b { color: #e9be43; }
+    h1 { font-size: 27px; line-height: 1.2; margin: 34px 0 10px; } p { color: #a5a5ad; margin: 0 0 18px; }
+    a.btn, button { display: block; width: 100%; margin: 0 0 10px; padding: 15px 18px; border: 0; border-radius: 13px; background: #ececee; color: #0f0f10; font-family: inherit; font-weight: 600; font-size: 16px; line-height: 1.2; text-align: center; text-decoration: none; cursor: pointer; }
+    .second { background: #26262a !important; color: #ececee !important; } small { display: block; margin-top: 22px; color: #6b6b73; font-size: 13px; } [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="word" href="../">ascii<b>//</b>live</a>
+    <h1 id="title"></h1>
+    <p id="text"></p>
+    <a class="btn" id="open" hidden></a>
+    <button class="second" id="copy" type="button" hidden></button>
+    <a class="btn second" id="get" href="https://github.com/samet04/AsciiLive/releases/latest"></a>
+    <small id="fine"></small>
+  </main>
+  <script src="connect-page.js"></script>
+</body>
+</html>

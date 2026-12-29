@@ -74,6 +74,8 @@ public static class Loc
         ["updateSkip"] = new[] { "Diese Version überspringen", "Skip this version", "Bu sürümü atla", "Omitir esta versión", "Ignorer cette version" },
         ["upToDate"] = new[] { "Du nutzt die neueste Version ({0}).", "You're using the latest version ({0}).", "En yeni sürümü kullanıyorsun ({0}).", "Tienes la versión más reciente ({0}).", "Vous utilisez la dernière version ({0})." },
         ["updateFailed"] = new[] { "Konnte nicht nach Updates suchen. Bitte Internetverbindung prüfen.", "Could not check for updates. Please check your internet connection.", "Güncellemeler denetlenemedi. Lütfen internet bağlantını kontrol et.", "No se pudo buscar actualizaciones. Comprueba tu conexión a internet.", "Impossible de rechercher des mises à jour. Vérifiez votre connexion Internet." },
+        ["focusStart"] = new[] { "Fokus-Modus starten", "Start focus mode", "Odak modunu başlat", "Iniciar modo de concentración", "Démarrer le mode concentration" },
+        ["focusStop"] = new[] { "Fokus-Modus beenden", "End focus mode", "Odak modunu bitir", "Terminar modo de concentración", "Arrêter le mode concentration" },
         ["pomodoroStart"] = new[] { "Pomodoro starten", "Start Pomodoro", "Pomodoro başlat", "Iniciar Pomodoro", "Démarrer le Pomodoro" },
         ["pomodoroPause"] = new[] { "Pomodoro anhalten", "Pause Pomodoro", "Pomodoro duraklat", "Pausar Pomodoro", "Suspendre le Pomodoro" },
         ["pomodoroReset"] = new[] { "Pomodoro zurücksetzen", "Reset Pomodoro", "Pomodoro sıfırla", "Restablecer Pomodoro", "Réinitialiser le Pomodoro" },

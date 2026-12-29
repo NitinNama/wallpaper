@@ -7,7 +7,7 @@
 
   const host = window.chrome && window.chrome.webview ? window.chrome.webview : null;
   const $ = (id) => document.getElementById(id);
-  const t = (...a) => I18N.t(...a);
+  const t = (...a) => I18N.t(...a), M = window.AsciiMotion;
 
   const CATEGORY_ORDER = ["Aufwendig (3D)", "Spiele", "Zeichnungen", "Landschaften", "Gemütlich", "Japan", "Stadt & Sci-Fi", "Natur", "Terminal", "Festlich", "Live & Interaktiv", "Maus-Interaktiv", "Animationen", "Community", "Eigene Videos", "Eigene Fotos", "Eigene"];
 
@@ -41,7 +41,24 @@
 
   const EFFECTS = ["fxScan", "fxCurve", "fxChroma", "fxVignette", "fxGrain", "fxGlitch"];
   const LOOKS = ["original", "ascii", "dicht", "zahlen", "binaer", "buchstaben", "bloecke", "punkte", "mosaik", "raster", "linien", "schraffur", "rauten", "kreuz"], NO_LOOK = ["uhr", "kacheln", "zitate", "schriftzug"];
-  let fxOpen = false;
+  let fxOpen = false, mixOpen = false, entered = false;
+  /** „Mischen“: ein Effekt oder das echte Wetter über der Szene, bei mitgelieferten Wallpapern auch eine zweite Szene */
+  const GOOD = ["neonqualle", "neonkoi", "quallen", "matrix", "feuerwerk", "neonwal", "phoenix", "neongalaxie", "schmetterlinge", "neonkolibri", "pusteblume", "gluehwuermchen", "sternbilder", "neonaxolotl", "neonkrake", "schwarm", "polarlicht", "tinte"];
+  function mixProps(w, p) {
+    const auto = !!state.settings.weatherAll, builtin = w.source === "builtin", live = auto || state.settings.weatherCity || state.loc, names = (list) => list.map((v) => ({ value: v, key: "ly" + v }));
+    p.layer = { type: "select", default: "", grp: "mix", options: [...(auto ? [{ value: "", key: "lylive" }, { value: "none", key: "lynone" }] : [{ value: "", key: "lynone" }]), ...names(AsciiConnect.LAYERS.filter((v) => v !== "live" || (live && !auto)))] };
+    p.layerA = { type: "slider", min: 0.2, max: 1.5, step: 0.05, default: 1, grp: "mix", when: auto ? { layer: "!none" } : { layer: "!" } };
+    if (!builtin || w.manifest.game) return;
+    const rank = (x) => { const i = GOOD.indexOf(x.id.slice(8)); return i < 0 ? 99 : i; }, all = state.wallpapers.filter((x) => x.source === "builtin" && x.id !== w.id && x.manifest && !x.manifest.game && !["kacheln", "zitate", "taschenrechner"].includes(x.id.slice(8)));
+    p.mix = { type: "select", default: "", grp: "mix", options: [{ value: "", key: "mixnone" }, ...all.sort((a, b) => rank(a) - rank(b) || wName(a).localeCompare(wName(b), state.lang)).map((x) => ({ value: x.id.slice(8), label: wName(x) }))], note: "mixSub" };
+    p.mixA = { type: "slider", min: 0.1, max: 1, step: 0.05, default: 0.8, grp: "mix", when: { mix: "!" } };
+  }
+  /** Was es unter Linux nicht gibt, steht dort auch nicht in den Einstellungen */
+  function onLinux(can) {
+    I18N.variant = "Linux"; state.canSpan = !!can.span;
+    for (const e of document.querySelectorAll("[data-windows]")) e.hidden = true;
+    for (const e of document.querySelectorAll("[data-needs-hotkeys]")) e.hidden = !can.hotkeys;
+  }
   function onMessage(msg) {
     if (!msg || typeof msg !== "object") return;
     if (msg.type === "state") {
@@ -57,6 +74,7 @@
       if (msg.dayNight) state.dayNight = msg.dayNight;
       if (msg.accent) state.accent = msg.accent;
       if (msg.store) $("rowUpdates").hidden = $("saverSection").hidden = true; // Version aus dem Microsoft Store: Updates kommen von dort
+      if (msg.platform === "linux") onLinux(msg.linux || {});
       state.loc = msg.loc || null;
       const langChanged = msg.lang && msg.lang !== state.lang;
       state.lang = msg.lang || state.lang;
@@ -65,6 +83,7 @@
         const p = w.manifest.properties || (w.manifest.properties = {});
         // Zeichen-Look; Videos, Fotos und Szenen aus frei gesetzten Zeichen ("free") haben einen eigenen Zeichensatz, Uhr, Kacheln und Zitate müssen lesbar bleiben
         if (!p.charset && !p.look && !w.manifest.free && !NO_LOOK.includes(w.id.split("/").pop())) p.look = { type: "select", default: "original", options: LOOKS.map((v) => ({ value: v })), fx: true, tr: "lk" };
+        mixProps(w, p);
         for (const k of EFFECTS) if (!p[k]) p[k] = { type: "slider", min: 0, max: 1, step: 0.05, default: 0, fx: true };
       }
       for (const w of state.wallpapers) state.values[w.id] = Object.assign({}, w.values || {});
@@ -75,6 +94,7 @@
       if (!state.selected || !byId(state.selected)) state.selected = (byId(firstActive()) || {}).id || (sorted()[0] && sorted()[0].id);
       applyTheme();
       renderAll(langChanged);
+      if (!entered) { entered = true; M.enter(); }
       if (msg.select) scrollToTile(msg.select);
     } else if (msg.type === "status") {
       state.monitors = msg.monitors || state.monitors;
@@ -149,7 +169,11 @@
     for (const k in w.query || {}) q.set(k, w.query[k]);
     if (themeValue()) q.set("theme", themeValue());
     if (state.loc) q.set("loc", state.loc);
-    if (!still && state.settings.pet) q.set("pet", state.settings.pet); // Haustier in der großen Vorschau
+    if (!still) { // nur wo es läuft: Haustier, räumliche Tiefe, Wetter
+      if (state.settings.pet) q.set("pet", state.settings.pet);
+      if (state.settings.depth > 0) q.set("depth", state.settings.depth);
+      if (w.source === "builtin") { if (state.settings.weatherAll) q.set("wx", "1"); if (state.settings.weatherCity && !state.settings.weatherAuto) q.set("city", state.settings.weatherCity); }
+    }
     const vals = diffValues(w);
     if (Object.keys(vals).length) q.set("p", JSON.stringify(vals));
     return w.url + "?" + q.toString();
@@ -276,11 +300,7 @@
 
   let lastView = null;
   function renderView() {
-    if (lastView && lastView !== state.view) {
-      // beim Wechsel die neue Seite weich hereingleiten lassen
-      replay(state.view === "settings" ? $("settingsView") : state.view === "editor" ? $("editorView") : state.view === "video" ? $("videoView") : state.view === "community" ? $("communityView") : $("libraryView"), "page-enter");
-      if (state.view === "library") replay($("detail"), "fade-enter");
-    }
+    const from = lastView, deep = (v) => (v === "library" ? 0 : v === "community" ? 1 : 2);
     lastView = state.view;
     $("libraryView").hidden = state.view !== "library";
     $("settingsView").hidden = state.view !== "settings";
@@ -294,6 +314,10 @@
     document.querySelector(".app").style.gridTemplateColumns = state.view === "library" ? "" : "232px 1fr";
     $("btnSettings").classList.toggle("active", state.view === "settings");
     watchPerf(state.view === "settings");
+    if (from && from !== state.view) { // tiefer hinein von rechts, zurück von links
+      const dir = Math.sign(deep(state.view) - deep(from)) || 1; M.page($(state.view + "View"), dir);
+      if (state.view === "library") M.move($("detail"), [{ opacity: 0, transform: "translateX(40px)" }, { opacity: 1, transform: "none" }], 420, M.SOFT);
+    }
   }
 
   /** Animation neu starten (Klasse entfernen, Layout erzwingen, wieder setzen). */
@@ -316,6 +340,16 @@
     if (first) { void ind.offsetWidth; ind.style.transition = ""; ind.dataset.ready = "1"; }
   }
 
+  /** Das alte Raster weicht zur einen Seite, das neue kommt von der anderen (Richtung wie in der Seitenleiste) */
+  function openCategory(key) {
+    if (state.category === key && state.view === "library") { $("scroll").scrollTo({ top: 0, behavior: M.calm ? "auto" : "smooth" }); return; }
+    const here = state.view === "library", at = (k) => [...$("nav").querySelectorAll("button")].findIndex((b) => b.dataset.key === k), dir = Math.sign(at(key) - at(state.category)) || 1, g = $("grid");
+    state.category = key; state.view = "library"; const n = M.turn(g);
+    if (!here) { renderNav(); renderGrid(); renderView(); $("scroll").scrollTop = 0; return; }
+    renderNav(); M.move($("pageTitle"), [{ opacity: 0, transform: `translateY(${10 * dir}px)` }, { opacity: 1, transform: "none" }], 320, M.SOFT);
+    M.move(g, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateY(${-16 * dir}px)` }], 110, M.OUT).then(() => { if (g._turn !== n) return; renderGrid(); $("scroll").scrollTop = 0; M.arrive(g, 0, 26 * dir); });
+  }
+
   function renderNav() {
     const nav = $("nav");
     let ind = nav.querySelector(".nav-indicator");
@@ -329,16 +363,13 @@
     });
     const item = (key, label, count) => {
       const li = document.createElement("li");
-      const b = document.createElement("button");
+      const b = document.createElement("button"); b.dataset.key = key;
       b.className = state.view === "library" && state.category === key ? "active" : "";
       const s1 = document.createElement("span"); s1.textContent = label;
       const s2 = document.createElement("span"); s2.className = "count"; s2.textContent = count;
       b.append(s1, s2);
       b.addEventListener("click", () => {
-        const changed = state.category !== key || state.view !== "library";
-        state.category = key; state.view = "library";
-        renderNav(); renderGrid(changed); renderView(); $("scroll").scrollTop = 0;
-        if (changed) replay($("pageTitle"), "fade-enter");
+        openCategory(key);
       });
       li.appendChild(b);
       nav.appendChild(li);
@@ -367,7 +398,7 @@
       box.appendChild(b);
     };
     btn("all", t("allMonitors"), t("applyAll"));
-    btn("span", t("spanShort"), t("spanSub"));
+    if (state.canSpan !== false) btn("span", t("spanShort"), t("spanSub"));
     for (const m of state.monitors) {
       const w = byId(m.wallpaper);
       btn(m.id, monNum(m), monName(m) + " · " + m.w + "×" + m.h + (m.primary ? " · " + t("primary") : "") + " — " + (w ? wName(w) : t("off")), !!w);
@@ -470,7 +501,7 @@
   }
 
   function renderGrid(animate) {
-    const grid = $("grid");
+    const grid = $("grid"), old = animate === "glide" ? M.remember(grid) : null;
     const q = $("search").value.trim().toLowerCase();
     const inPl = state.category === PLAYLIST;
     const list = inPl
@@ -489,7 +520,7 @@
         group = cat(w); const key = group;
         const h = document.createElement("h2"), b = document.createElement("button"), n = document.createElement("span");
         h.className = "group-head"; b.type = "button"; b.textContent = I18N.category(key); n.textContent = list.filter((x) => cat(x) === key).length;
-        b.append(n); b.addEventListener("click", () => { state.category = key; renderNav(); renderGrid(true); renderView(); $("scroll").scrollTop = 0; });
+        b.append(n); b.addEventListener("click", () => openCategory(key));
         h.appendChild(b); grid.appendChild(h);
       }
       const el = makeTile(w);
@@ -502,8 +533,7 @@
       grid.appendChild(el);
       updateThumb(el); seen.observe(el);
     });
-    if (animate) replay(grid, "enter");
-    else grid.classList.remove("enter");
+    if (old) M.glide(grid, old); else if (animate === true) M.arrive(grid, 0, 24);
     renderTileStates();
   }
 
@@ -595,7 +625,9 @@
     pill.textContent = !multi() || ms.length === state.monitors.length ? t("active") : t("activeOn", ms.map(monNum).join(", "));
     const every = state.monitors.length > 0 && ms.length === state.monitors.length, onTarget = state.target === "all" ? every && !state.span : state.target === "span" ? every && state.span : activeOnTarget() === id;
     const m = state.monitors.find((x) => x.id === state.target);
+    const before = $("btnApply").textContent, was = renderDetailState.id === id; renderDetailState.id = id;
     $("btnApply").textContent = onTarget ? t("reloadActive") : state.target === "span" ? t("applySpan") : state.target === "all" ? (multi() ? t("applyAll") : t("apply")) : t("applyOn", monName(m));
+    if (was && before !== $("btnApply").textContent) { M.pop($("btnApply")); if (!pill.hidden) M.move(pill, [{ opacity: 0, transform: "scale(.7)" }, { opacity: 1, transform: "none" }], 300, M.SOFT); }
   }
 
   function renderDetail() {
@@ -653,14 +685,19 @@
       b.addEventListener("click", () => openEditor(w.id));
       form.appendChild(b);
     }
-    let box = null;
+    let box = null, mix = null;
     for (const key of Object.keys(defs)) {
       const def = defs[key];
+      if (def.grp && !mix) {
+        mix = document.createElement("details"); mix.className = "fx-group"; mix.open = mixOpen || !!(vals.layer || vals.mix);
+        const sum = document.createElement("summary"); sum.textContent = t("mixTitle"); mix.appendChild(sum); sum.addEventListener("click", () => { mixOpen = !mix.open || mix.classList.contains("folding"); });
+        form.appendChild(mix);
+      }
       if (def.fx && !box) {
         box = document.createElement("details"); box.className = "fx-group";
         box.open = fxOpen || EFFECTS.some((k) => +(k in vals ? vals[k] : 0) > 0) || (vals.look && vals.look !== "original");
         const sum = document.createElement("summary"); sum.textContent = t("fxTitle"); box.appendChild(sum);
-        sum.addEventListener("click", () => { fxOpen = !box.open; });
+        sum.addEventListener("click", () => { fxOpen = !box.open || box.classList.contains("folding"); });
         form.appendChild(box);
       }
       if (def.type === "layout" || (o.skip && o.skip.includes(key))) continue;
@@ -672,7 +709,7 @@
       const label = document.createElement("label");
       label.htmlFor = id;
       const name = document.createElement("span");
-      name.textContent = def.fx ? t(key) : labels[key] || def.label || key;
+      name.textContent = def.fx || def.grp ? t(key) : labels[key] || def.label || key;
       label.appendChild(name);
       let input;
       const set = (v) => {
@@ -705,7 +742,7 @@
         input = document.createElement("select");
         for (const o of def.options || []) {
           const opt = document.createElement("option");
-          opt.value = o.value; opt.textContent = (def.tr ? t(def.tr + o.value) : opts[key] && opts[key][o.value]) || o.label || o.value;
+          opt.value = o.value; opt.textContent = (o.key ? t(o.key) : def.tr ? t(def.tr + o.value) : opts[key] && opts[key][o.value]) || o.label || o.value;
           input.appendChild(opt);
         }
         input.value = cur;
@@ -718,7 +755,8 @@
         row.append(label, input);
       }
       input.id = id;
-      (def.fx ? box : form).appendChild(row);
+      (def.grp ? mix : def.fx ? box : form).appendChild(row);
+      if (def.note) { const n = document.createElement("p"); n.className = "prop-note"; n.textContent = t(def.note); mix.appendChild(n); }
     }
   }
 
@@ -734,6 +772,8 @@
     renderDayNight();
     if (window.AsciiExtras) window.AsciiExtras.renderSettings();
     renderColorThemes();
+    const wx = !!state.settings.weatherAll; $("rowCity").hidden = !wx || !!state.settings.weatherAuto; $("rowWxAuto").hidden = !wx || I18N.variant === "Linux"; $("city").placeholder = t("wxPlaceHint");
+    if (window.AsciiTogether) window.AsciiTogether.render();
   }
 
   // ------------------------------------------------------------------ Playlist
@@ -769,8 +809,8 @@
     if (i >= 0) items.splice(i, 1); else { items.push(id); toast(t("plAdded")); }
     sendPlaylist();
     renderNav();
-    if (state.category === PLAYLIST) renderGrid(false);
-    renderDetail();
+    if (state.category === PLAYLIST) renderGrid("glide");
+    M.pop($("btnPlaylist")); renderDetail();
   }
 
   /** Reihenfolge der Playlist per Ziehen ändern */
@@ -797,7 +837,7 @@
       state.playlist.items = items;
       dragId = null;
       sendPlaylist();
-      renderGrid(false);
+      renderGrid("glide");
     });
   }
 
@@ -853,6 +893,7 @@
     group.classList.toggle("off", !state.settings.hotkeysEnabled);
     group.querySelectorAll(".hk-row").forEach((r) => r.remove());
     for (const [action, label] of HK_ACTIONS) {
+      if (action === "lockscreen" && I18N.variant === "Linux") continue;
       const combo = state.hotkeys[action] || "";
       const row = document.createElement("div"); row.className = "row hk-row";
       const left = document.createElement("div");
@@ -914,7 +955,12 @@
   }
 
   // ------------------------------------------------------------------ Aktionen
-  function select(id) { state.selected = id; renderTileStates(); renderDetail(); }
+  function select(id) {
+    const changed = state.selected !== id, tile = tileOf(id); state.selected = id; renderTileStates();
+    if (changed && tile && state.view === "library") M.hero(tile.querySelector("img.still"), $("bigPreview").parentElement, $("bigPreview"));
+    renderDetail(); if (!changed) return;
+    [document.querySelector(".detail-head"), $("dMeta"), $("dDesc"), $("props")].forEach((e, i) => M.move(e, [{ opacity: 0, transform: "translateY(12px)" }, { opacity: 1, transform: "none" }], 360, M.SOFT, 60 + i * 35));
+  }
 
   function setTarget(id) {
     state.target = id;
@@ -933,7 +979,7 @@
 
   $("btnApply").addEventListener("click", () => apply(state.selected));
   // Schnittstelle für den Editor (editor.js)
-  window.AsciiGallery = { PLAYLIST, cat, sorted, diffValues, themeValue, renderNav, renderGrid, select, state, t, send, apply, defaults, renderProps, pushNow: (id) => send("values", { id, values: state.values[id] }), byId, previewUrl, setFill, fmt, wName, renderView, renderDetail, toast, comboParts, inApp: !!host };
+  window.AsciiGallery = { PLAYLIST, cat, sorted, diffValues, themeValue, renderNav, renderGrid, select, state, t, send, apply, defaults, renderProps, pushNow: (id) => send("values", { id, values: state.values[id] }), byId, previewUrl, setFill, fmt, wName, renderView, renderDetail, renderAll, toast, comboParts, inApp: !!host };
   forwardMouse($("bigPreview").parentElement, () => $("bigPreview"));
   playOnHover(document.querySelector(".now"), () => $("nowFrame"));
   $("btnReset").addEventListener("click", () => {
@@ -985,14 +1031,15 @@
     if (e.key !== "Delete" || e.repeat || recording || state.view !== "library" || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const w = byId(state.selected); if (w && removable(w)) send("delete", { id: w.id });
   });
-  $("search").addEventListener("input", renderGrid);
+  $("search").addEventListener("input", () => renderGrid("glide"));
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && (state.view === "settings" || state.view === "community")) { state.view = "library"; renderNav(); renderView(); } });
   document.querySelectorAll("[data-setting]").forEach((el) => {
     el.addEventListener("change", () => {
       const v = el.type === "checkbox" ? el.checked : el.value;
       state.settings[el.dataset.setting] = v;
       if (el.dataset.setting === "theme") applyTheme();
-      if (el.dataset.setting === "pet") refreshPreview();
+      if (["pet", "depth", "weatherAll", "weatherCity", "weatherAuto"].includes(el.dataset.setting)) refreshPreview();
+      if (/^weather/.test(el.dataset.setting)) { for (const w of state.wallpapers) if (w.manifest && w.manifest.properties) mixProps(w, w.manifest.properties); renderSettings(); if (state.selected && state.view === "library") renderDetail(); }
       if (el.dataset.setting === "hotkeysEnabled") renderHotkeys();
       send("setting", { key: el.dataset.setting, value: v });
     });
@@ -1005,7 +1052,7 @@
     hotkeys: { next: "Ctrl+Alt+Right", prev: "Ctrl+Alt+Left", pause: "Ctrl+Alt+P", gallery: "Ctrl+Alt+G", lockscreen: "", pomodoro: "Ctrl+Alt+T" },
     dayNight: { enabled: false, day: "builtin/bergsee", night: "builtin/polarlicht", bySun: false, dayStart: "07:00", nightStart: "19:00" },
     perfTimer: 0, perfCpu: 3,
-    settings: { hotkeysEnabled: true, lockScreenAuto: false, checkUpdates: true, language: "auto", theme: (new URLSearchParams(location.search).get("theme")) || "system", pauseOnFullscreen: true, pauseWhenCovered: true, pauseOnBattery: true, performance: "ausgewogen", embedMode: "auto", colorTheme: (new URLSearchParams(location.search).get("colors")) || "", pet: "", saverOn: false, saverMinutes: "10", saverWallpaper: "" },
+    settings: { depth: "0", weatherAll: false, weatherCity: "", weatherAuto: false, focus: null, focusWork: 25, focusRest: 5, hotkeysEnabled: true, lockScreenAuto: false, checkUpdates: true, language: "auto", theme: (new URLSearchParams(location.search).get("theme")) || "system", pauseOnFullscreen: true, pauseWhenCovered: true, pauseOnBattery: true, performance: "ausgewogen", embedMode: "auto", colorTheme: (new URLSearchParams(location.search).get("colors")) || "", pet: "", saverOn: false, saverMinutes: "10", saverWallpaper: "" },
     monitors: [
       { id: "\\\\.\\DISPLAY1", label: "Monitor 1", primary: true, x: 0, y: 0, w: 2560, h: 1440, wallpaper: null },
       { id: "\\\\.\\DISPLAY2", label: "Monitor 2", primary: false, x: 2560, y: 200, w: 1920, h: 1080, wallpaper: null },

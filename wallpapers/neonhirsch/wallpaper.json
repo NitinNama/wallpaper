@@ -1,0 +1,341 @@
+{
+  "name": "Neon-Hirsch",
+  "description": "Ein Hirsch steht im Bodennebel und wendet den Kopf nach deiner Maus. Bei einem Klick läuft Licht durch sein Geweih, Blüten springen auf, und um seine Hufe wächst leuchtendes Gras.",
+  "category": "Maus-Interaktiv",
+  "author": "AsciiLive",
+  "version": "1.0.0",
+  "tags": [
+    "hirsch",
+    "wald",
+    "nebel",
+    "neon"
+  ],
+  "entry": "index.html",
+  "heavy": true,
+  "mouse": true,
+  "free": true,
+  "properties": {
+    "color": {
+      "type": "select",
+      "label": "Farbe",
+      "default": "wald",
+      "options": [
+        {
+          "value": "wald",
+          "label": "Wald"
+        },
+        {
+          "value": "eis",
+          "label": "Eis"
+        },
+        {
+          "value": "bernstein",
+          "label": "Bernstein"
+        },
+        {
+          "value": "violett",
+          "label": "Violett"
+        }
+      ]
+    },
+    "size": {
+      "type": "slider",
+      "label": "Größe",
+      "min": 0.6,
+      "max": 1.4,
+      "step": 0.1,
+      "default": 1
+    },
+    "code": {
+      "type": "bool",
+      "label": "Code im Hintergrund",
+      "default": true
+    },
+    "fontSize": {
+      "type": "slider",
+      "label": "Zeichengröße (px)",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "default": 16
+    },
+    "glow": {
+      "type": "slider",
+      "label": "Leuchten",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "default": 0.6
+    },
+    "speed": {
+      "type": "slider",
+      "label": "Geschwindigkeit",
+      "min": 0.3,
+      "max": 2,
+      "step": 0.1,
+      "default": 1
+    },
+    "fps": {
+      "type": "slider",
+      "label": "Max. FPS",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "default": 40
+    }
+  },
+  "i18n": {
+    "en": {
+      "name": "Neon Stag",
+      "description": "A stag stands in the ground mist and turns its head toward your mouse. Click and light runs through its antlers, blossoms open and glowing grass grows around its hooves.",
+      "labels": {
+        "color": "Color",
+        "size": "Size",
+        "code": "Code in the background",
+        "fontSize": "Character size (px)",
+        "glow": "Glow",
+        "speed": "Speed",
+        "fps": "Max. FPS"
+      },
+      "options": {
+        "color": {
+          "wald": "Forest",
+          "eis": "Ice",
+          "bernstein": "Amber",
+          "violett": "Violet"
+        }
+      }
+    },
+    "tr": {
+      "name": "Neon Geyik",
+      "description": "Bir geyik yer sisinde durur ve başını farene çevirir. Tıklayınca ışık boynuzlarından geçer, çiçekler açar ve toynaklarının çevresinde parlak otlar büyür.",
+      "labels": {
+        "color": "Renk",
+        "size": "Boyut",
+        "code": "Arka planda kod",
+        "fontSize": "Karakter boyutu (px)",
+        "glow": "Parıltı",
+        "speed": "Hız",
+        "fps": "Maks. FPS"
+      },
+      "options": {
+        "color": {
+          "wald": "Orman",
+          "eis": "Buz",
+          "bernstein": "Kehribar",
+          "violett": "Mor"
+        }
+      }
+    },
+    "es": {
+      "name": "Ciervo de neón",
+      "description": "Un ciervo aguarda entre la niebla y gira la cabeza hacia tu ratón. Con un clic, la luz recorre su cornamenta, se abren flores y crece hierba luminosa a sus pies.",
+      "labels": {
+        "color": "Color",
+        "size": "Tamaño",
+        "code": "Código en el fondo",
+        "fontSize": "Tamaño de carácter (px)",
+        "glow": "Resplandor",
+        "speed": "Velocidad",
+        "fps": "FPS máx."
+      },
+      "options": {
+        "color": {
+          "wald": "Bosque",
+          "eis": "Hielo",
+          "bernstein": "Ámbar",
+          "violett": "Violeta"
+        }
+      }
+    },
+    "fr": {
+      "name": "Cerf néon",
+      "description": "Un cerf se tient dans la brume et tourne la tête vers votre souris. Un clic, et la lumière parcourt ses bois, des fleurs s'ouvrent et une herbe lumineuse pousse sous ses sabots.",
+      "labels": {
+        "color": "Couleur",
+        "size": "Taille",
+        "code": "Code en arrière-plan",
+        "fontSize": "Taille des caractères (px)",
+        "glow": "Lueur",
+        "speed": "Vitesse",
+        "fps": "IPS max."
+      },
+      "options": {
+        "color": {
+          "wald": "Forêt",
+          "eis": "Glace",
+          "bernstein": "Ambre",
+          "violett": "Violet"
+        }
+      }
+    },
+    "it": {
+      "name": "Cervo al neon",
+      "description": "Un cervo sta nella nebbia e gira la testa verso il mouse. Con un clic la luce attraversa le corna, sbocciano fiori e intorno agli zoccoli cresce erba luminosa.",
+      "labels": {
+        "color": "Colore",
+        "size": "Dimensione",
+        "code": "Codice sullo sfondo",
+        "fontSize": "Dimensione caratteri (px)",
+        "glow": "Bagliore",
+        "speed": "Velocità",
+        "fps": "FPS max"
+      },
+      "options": {
+        "color": {
+          "wald": "Foresta",
+          "eis": "Ghiaccio",
+          "bernstein": "Ambra",
+          "violett": "Viola"
+        }
+      }
+    },
+    "pt": {
+      "name": "Cervo neon",
+      "description": "Um cervo parado na névoa vira a cabeça para o mouse. Com um clique, a luz percorre a galhada, flores se abrem e uma grama luminosa cresce em volta dos cascos.",
+      "labels": {
+        "color": "Cor",
+        "size": "Tamanho",
+        "code": "Código ao fundo",
+        "fontSize": "Tamanho dos caracteres (px)",
+        "glow": "Luminosidade",
+        "speed": "Velocidade",
+        "fps": "FPS máx."
+      },
+      "options": {
+        "color": {
+          "wald": "Floresta",
+          "eis": "Gelo",
+          "bernstein": "Âmbar",
+          "violett": "Violeta"
+        }
+      }
+    },
+    "nl": {
+      "name": "Neonhert",
+      "description": "Een hert staat in de grondmist en draait zijn kop naar je muis. Klik en licht loopt door zijn gewei, bloesem springt open en rond zijn hoeven groeit gloeiend gras.",
+      "labels": {
+        "color": "Kleur",
+        "size": "Grootte",
+        "code": "Code op de achtergrond",
+        "fontSize": "Tekengrootte (px)",
+        "glow": "Gloed",
+        "speed": "Snelheid",
+        "fps": "Max. FPS"
+      },
+      "options": {
+        "color": {
+          "wald": "Bos",
+          "eis": "IJs",
+          "bernstein": "Barnsteen",
+          "violett": "Violet"
+        }
+      }
+    },
+    "pl": {
+      "name": "Neonowy jeleń",
+      "description": "Jeleń stoi w przyziemnej mgle i zwraca głowę ku myszy. Kliknij, a światło przebiegnie przez poroże, rozkwitną kwiaty i wokół kopyt wyrośnie świecąca trawa.",
+      "labels": {
+        "color": "Kolor",
+        "size": "Rozmiar",
+        "code": "Kod w tle",
+        "fontSize": "Rozmiar znaków (px)",
+        "glow": "Poświata",
+        "speed": "Prędkość",
+        "fps": "Maks. FPS"
+      },
+      "options": {
+        "color": {
+          "wald": "Las",
+          "eis": "Lód",
+          "bernstein": "Bursztyn",
+          "violett": "Fioletowy"
+        }
+      }
+    },
+    "ru": {
+      "name": "Неоновый олень",
+      "description": "Олень стоит в стелющемся тумане и поворачивает голову к мыши. Щёлкните, и свет пробежит по рогам, раскроются цветы, а у копыт вырастет светящаяся трава.",
+      "labels": {
+        "color": "Цвет",
+        "size": "Размер",
+        "code": "Код на фоне",
+        "fontSize": "Размер символов (px)",
+        "glow": "Свечение",
+        "speed": "Скорость",
+        "fps": "Макс. FPS"
+      },
+      "options": {
+        "color": {
+          "wald": "Лес",
+          "eis": "Лёд",
+          "bernstein": "Янтарь",
+          "violett": "Фиолетовый"
+        }
+      }
+    },
+    "ja": {
+      "name": "ネオンの牡鹿",
+      "description": "霧の中に立つ牡鹿がマウスのほうへ頭を向けます。クリックすると角に光が走り、花が開き、足元に光る草が伸びます。",
+      "labels": {
+        "color": "色",
+        "size": "サイズ",
+        "code": "背景のコード",
+        "fontSize": "文字サイズ(px)",
+        "glow": "発光",
+        "speed": "速度",
+        "fps": "最大FPS"
+      },
+      "options": {
+        "color": {
+          "wald": "森",
+          "eis": "氷",
+          "bernstein": "アンバー",
+          "violett": "バイオレット"
+        }
+      }
+    },
+    "ko": {
+      "name": "네온 사슴",
+      "description": "땅안개 속에 선 사슴이 마우스를 향해 고개를 돌립니다. 클릭하면 뿔을 따라 빛이 흐르고 꽃이 피며 발굽 주위에 빛나는 풀이 자랍니다.",
+      "labels": {
+        "color": "색",
+        "size": "크기",
+        "code": "배경 코드",
+        "fontSize": "문자 크기 (px)",
+        "glow": "빛 번짐",
+        "speed": "속도",
+        "fps": "최대 FPS"
+      },
+      "options": {
+        "color": {
+          "wald": "숲",
+          "eis": "얼음",
+          "bernstein": "호박색",
+          "violett": "보라색"
+        }
+      }
+    },
+    "zh": {
+      "name": "霓虹雄鹿",
+      "description": "雄鹿伫立于地雾之中，转头望向鼠标。点击后，光芒流过鹿角，花朵绽放，蹄边长出发光的青草。",
+      "labels": {
+        "color": "颜色",
+        "size": "大小",
+        "code": "背景代码",
+        "fontSize": "字符大小(px)",
+        "glow": "发光",
+        "speed": "速度",
+        "fps": "最大 FPS"
+      },
+      "options": {
+        "color": {
+          "wald": "森林",
+          "eis": "冰",
+          "bernstein": "琥珀",
+          "violett": "紫罗兰"
+        }
+      }
+    }
+  }
+}

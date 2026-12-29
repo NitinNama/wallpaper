@@ -69,11 +69,14 @@ AsciiLive/
 ├─ wallpapers/
 │  ├─ _shared/ascii.js       ASCII render engine used by all wallpapers
 │  ├─ _shared/scene.js       scene building blocks: sky, stars, mountains, trees, rain, snow, pointer …
+│  ├─ _shared/extra.js       layer over every scene: weather, effects, second scene, focus timer
+│  ├─ _shared/neon.js        toolbox for the neon creatures (on top of rig.js)
 │  ├─ _shared/livescape.js   live landscape (time, sun position, moon phase, weather)
 │  ├─ _shared/photo.js       photo → animated ASCII art
 │  ├─ _vorlage/              template for your own wallpapers
 │  └─ kirschbluete/, teich/, matrix/, …   built-in scenes and animations
 ├─ android/                  Android app, see ANDROID.md
+├─ linux/                    Linux app, see LINUX.md
 ├─ installer/Setup/          own installer and uninstaller (.NET Framework 4.8)
 ├─ site/                     project website (GitHub Pages)
 ├─ tools/                    dev server, translation scripts, installer and website builds
@@ -97,10 +100,10 @@ This is detected automatically. If the desktop doesn't look right on a particula
 |---|---|
 | Gallery | `tools/i18n/ui_strings.py` → `python tools/i18n/build_ui.py` generates `ui/i18n.js` |
 | Wallpaper names, descriptions, settings, categories | `tools/i18n/translations.py` → `python tools/i18n/apply_i18n.py` writes the `"i18n"` block into every `wallpaper.json` |
-| Tray menu, dialogs, messages | `src/AsciiLive/Settings/Loc.cs` |
+| Tray menu, dialogs, messages | `src/AsciiLive/Settings/Loc.cs`; the Linux app gets the same texts plus `tools/i18n/linux_strings.py` |
 
 To add a language, add a column in all three files, run both scripts and add the code to `Loc.Supported` and `ALL`/`LANGS`. Wallpapers receive the language as `?lang=` and can read it from `AsciiLive.lang`.
 
 ## Releasing
 
-Raise `<Version>` in `src/AsciiLive/AsciiLive.csproj`, push, and create a release with the matching tag, e.g. `v1.3.0`. The GitHub Action builds `AsciiLive-win-x64.zip` and `AsciiLive-Setup-win-x64.exe` and attaches both. The release text appears in the update window. Installed copies download the installer, portable copies the ZIP.
+Raise `<Version>` in `src/AsciiLive/AsciiLive.csproj`, `versionName` and `versionCode` in `android/app/build.gradle.kts` and `version` in `linux/package.json` (then `npm install` in `linux/`), push, and create a release with the matching tag, e.g. `v1.3.0`. The GitHub Action builds `AsciiLive-win-x64.zip`, `AsciiLive-Setup-win-x64.exe`, `AsciiLive-linux-x86_64.AppImage` and `AsciiLive-linux-amd64.deb` and attaches them. The APK is attached too if the signing key is stored in the repository secrets, see [ANDROID.md](ANDROID.md#signing). The release text appears in the update window. Installed copies download the installer, portable copies the ZIP.

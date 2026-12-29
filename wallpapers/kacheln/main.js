@@ -98,7 +98,7 @@
           bounds(ax, ay, bx, by) { grow(Math.round(ax), Math.round(ay)); grow(Math.round(bx), Math.round(by)); },
           box: () => ({ x0, y0, x1, y1 }),
         };
-        try { type.render(tl, ctx, out); } catch (e) { console.error("Kachel " + tl.type, e); continue; }
+        try { type.render(tl, ctx, out); } catch (e) { console.error("Kachel %s:", tl.type, e); continue; }
         if (x1 < x0) continue;
         // zentriert an der Position der Kachel
         const ox = Math.round(tl.x * C - (x0 + x1) / 2), oy = Math.round(tl.y * R - (y0 + y1) / 2);

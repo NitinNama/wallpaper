@@ -1,0 +1,376 @@
+{
+  "name": "Zeitbaum",
+  "description": "Ein Baum, der mit deiner Uhrzeit lebt: morgens ein Keim, mittags voller Laub, abends in Blüte, nachts voller Glühwürmchen. Bei einem Klick fliegen Vögel oder Lichter auf.",
+  "category": "Maus-Interaktiv",
+  "author": "AsciiLive",
+  "version": "1.0.0",
+  "tags": [
+    "baum",
+    "uhr",
+    "tageszeit",
+    "natur",
+    "neon"
+  ],
+  "entry": "index.html",
+  "heavy": true,
+  "mouse": true,
+  "free": true,
+  "properties": {
+    "color": {
+      "type": "select",
+      "label": "Farbe",
+      "default": "natur",
+      "options": [
+        {
+          "value": "natur",
+          "label": "Naturfarben"
+        },
+        {
+          "value": "kirsche",
+          "label": "Rosa"
+        },
+        {
+          "value": "ahorn",
+          "label": "Orange"
+        },
+        {
+          "value": "mond",
+          "label": "Mondlicht"
+        }
+      ]
+    },
+    "size": {
+      "type": "slider",
+      "label": "Größe",
+      "min": 0.6,
+      "max": 1.4,
+      "step": 0.1,
+      "default": 1
+    },
+    "clock": {
+      "type": "bool",
+      "label": "Uhrzeit anzeigen",
+      "default": true
+    },
+    "demo": {
+      "type": "bool",
+      "label": "Zeitraffer (1 Tag = 2 Minuten)",
+      "default": false
+    },
+    "code": {
+      "type": "bool",
+      "label": "Code im Hintergrund",
+      "default": true
+    },
+    "fontSize": {
+      "type": "slider",
+      "label": "Zeichengröße (px)",
+      "min": 12,
+      "max": 24,
+      "step": 1,
+      "default": 16
+    },
+    "glow": {
+      "type": "slider",
+      "label": "Leuchten",
+      "min": 0,
+      "max": 1,
+      "step": 0.05,
+      "default": 0.6
+    },
+    "speed": {
+      "type": "slider",
+      "label": "Geschwindigkeit",
+      "min": 0.3,
+      "max": 2,
+      "step": 0.1,
+      "default": 1
+    },
+    "fps": {
+      "type": "slider",
+      "label": "Max. FPS",
+      "min": 10,
+      "max": 60,
+      "step": 5,
+      "default": 40
+    }
+  },
+  "i18n": {
+    "en": {
+      "name": "Tree of Time",
+      "description": "A tree that lives by your clock: a seedling in the morning, in full leaf at noon, in bloom in the evening, full of fireflies at night. Click to send up birds or lights.",
+      "labels": {
+        "color": "Color",
+        "size": "Size",
+        "clock": "Show time",
+        "demo": "Time-lapse (1 day = 2 minutes)",
+        "code": "Code in the background",
+        "fontSize": "Character size (px)",
+        "glow": "Glow",
+        "speed": "Speed",
+        "fps": "Max. FPS"
+      },
+      "options": {
+        "color": {
+          "natur": "Natural",
+          "kirsche": "Pink",
+          "ahorn": "Orange",
+          "mond": "Moonlight"
+        }
+      }
+    },
+    "tr": {
+      "name": "Zaman Ağacı",
+      "description": "Saatinle yaşayan bir ağaç: sabah filiz, öğlen yemyeşil, akşam çiçekli, gece ateş böcekleriyle dolu. Tıklayınca kuşlar ya da ışıklar havalanır.",
+      "labels": {
+        "color": "Renk",
+        "size": "Boyut",
+        "clock": "Saati göster",
+        "demo": "Hızlandırılmış (1 gün = 2 dakika)",
+        "code": "Arka planda kod",
+        "fontSize": "Karakter boyutu (px)",
+        "glow": "Parıltı",
+        "speed": "Hız",
+        "fps": "Maks. FPS"
+      },
+      "options": {
+        "color": {
+          "natur": "Doğal",
+          "kirsche": "Pembe",
+          "ahorn": "Turuncu",
+          "mond": "Ay ışığı"
+        }
+      }
+    },
+    "es": {
+      "name": "Árbol del tiempo",
+      "description": "Un árbol que vive con tu reloj: brote por la mañana, frondoso al mediodía, en flor por la tarde y lleno de luciérnagas por la noche. Con un clic alzan el vuelo pájaros o luces.",
+      "labels": {
+        "color": "Color",
+        "size": "Tamaño",
+        "clock": "Mostrar la hora",
+        "demo": "Cámara rápida (1 día = 2 minutos)",
+        "code": "Código en el fondo",
+        "fontSize": "Tamaño de carácter (px)",
+        "glow": "Resplandor",
+        "speed": "Velocidad",
+        "fps": "FPS máx."
+      },
+      "options": {
+        "color": {
+          "natur": "Natural",
+          "kirsche": "Rosa",
+          "ahorn": "Naranja",
+          "mond": "Luz de luna"
+        }
+      }
+    },
+    "fr": {
+      "name": "Arbre du temps",
+      "description": "Un arbre qui vit au rythme de votre horloge : une pousse le matin, feuillu à midi, en fleurs le soir, plein de lucioles la nuit. Un clic fait s'envoler oiseaux ou lumières.",
+      "labels": {
+        "color": "Couleur",
+        "size": "Taille",
+        "clock": "Afficher l'heure",
+        "demo": "Accéléré (1 jour = 2 minutes)",
+        "code": "Code en arrière-plan",
+        "fontSize": "Taille des caractères (px)",
+        "glow": "Lueur",
+        "speed": "Vitesse",
+        "fps": "IPS max."
+      },
+      "options": {
+        "color": {
+          "natur": "Naturel",
+          "kirsche": "Rose",
+          "ahorn": "Orange",
+          "mond": "Clair de lune"
+        }
+      }
+    },
+    "it": {
+      "name": "Albero del tempo",
+      "description": "Un albero che vive con il tuo orologio: germoglio al mattino, frondoso a mezzogiorno, in fiore la sera, pieno di lucciole la notte. Con un clic si alzano uccelli o luci.",
+      "labels": {
+        "color": "Colore",
+        "size": "Dimensione",
+        "clock": "Mostra ora",
+        "demo": "Time-lapse (1 giorno = 2 minuti)",
+        "code": "Codice sullo sfondo",
+        "fontSize": "Dimensione caratteri (px)",
+        "glow": "Bagliore",
+        "speed": "Velocità",
+        "fps": "FPS max"
+      },
+      "options": {
+        "color": {
+          "natur": "Naturale",
+          "kirsche": "Rosa",
+          "ahorn": "Arancione",
+          "mond": "Chiaro di luna"
+        }
+      }
+    },
+    "pt": {
+      "name": "Árvore do tempo",
+      "description": "Uma árvore que vive com o seu relógio: broto de manhã, frondosa ao meio-dia, em flor à tarde, cheia de vaga-lumes à noite. Um clique faz subir pássaros ou luzes.",
+      "labels": {
+        "color": "Cor",
+        "size": "Tamanho",
+        "clock": "Mostrar hora",
+        "demo": "Acelerado (1 dia = 2 minutos)",
+        "code": "Código ao fundo",
+        "fontSize": "Tamanho dos caracteres (px)",
+        "glow": "Luminosidade",
+        "speed": "Velocidade",
+        "fps": "FPS máx."
+      },
+      "options": {
+        "color": {
+          "natur": "Natural",
+          "kirsche": "Rosa",
+          "ahorn": "Laranja",
+          "mond": "Luar"
+        }
+      }
+    },
+    "nl": {
+      "name": "Tijdboom",
+      "description": "Een boom die met je klok meeleeft: 's ochtends een kiem, 's middags vol blad, 's avonds in bloei, 's nachts vol vuurvliegjes. Klik en vogels of lichtjes stijgen op.",
+      "labels": {
+        "color": "Kleur",
+        "size": "Grootte",
+        "clock": "Tijd tonen",
+        "demo": "Tijdsversnelling (1 dag = 2 minuten)",
+        "code": "Code op de achtergrond",
+        "fontSize": "Tekengrootte (px)",
+        "glow": "Gloed",
+        "speed": "Snelheid",
+        "fps": "Max. FPS"
+      },
+      "options": {
+        "color": {
+          "natur": "Natuurlijk",
+          "kirsche": "Roze",
+          "ahorn": "Oranje",
+          "mond": "Maanlicht"
+        }
+      }
+    },
+    "pl": {
+      "name": "Drzewo czasu",
+      "description": "Drzewo, które żyje według twojego zegara: rano kiełek, w południe pełne liści, wieczorem w kwiatach, nocą pełne świetlików. Kliknij, a wzlecą ptaki lub światełka.",
+      "labels": {
+        "color": "Kolor",
+        "size": "Rozmiar",
+        "clock": "Pokaż godzinę",
+        "demo": "Przyspieszenie (1 dzień = 2 minuty)",
+        "code": "Kod w tle",
+        "fontSize": "Rozmiar znaków (px)",
+        "glow": "Poświata",
+        "speed": "Prędkość",
+        "fps": "Maks. FPS"
+      },
+      "options": {
+        "color": {
+          "natur": "Naturalny",
+          "kirsche": "Różowy",
+          "ahorn": "Pomarańczowy",
+          "mond": "Światło księżyca"
+        }
+      }
+    },
+    "ru": {
+      "name": "Дерево времени",
+      "description": "Дерево, живущее по вашим часам: утром росток, в полдень густая листва, вечером цветение, ночью светлячки. Щёлкните, и взлетят птицы или огоньки.",
+      "labels": {
+        "color": "Цвет",
+        "size": "Размер",
+        "clock": "Показывать время",
+        "demo": "Ускорение (1 день = 2 минуты)",
+        "code": "Код на фоне",
+        "fontSize": "Размер символов (px)",
+        "glow": "Свечение",
+        "speed": "Скорость",
+        "fps": "Макс. FPS"
+      },
+      "options": {
+        "color": {
+          "natur": "Естественный",
+          "kirsche": "Розовый",
+          "ahorn": "Оранжевый",
+          "mond": "Лунный свет"
+        }
+      }
+    },
+    "ja": {
+      "name": "時の木",
+      "description": "時計とともに生きる木。朝は芽、昼は青葉、夕方は花ざかり、夜はホタルでいっぱい。クリックすると鳥や光が舞い上がります。",
+      "labels": {
+        "color": "色",
+        "size": "サイズ",
+        "clock": "時刻を表示",
+        "demo": "早送り(1日 = 2分)",
+        "code": "背景のコード",
+        "fontSize": "文字サイズ(px)",
+        "glow": "発光",
+        "speed": "速度",
+        "fps": "最大FPS"
+      },
+      "options": {
+        "color": {
+          "natur": "ナチュラル",
+          "kirsche": "ピンク",
+          "ahorn": "オレンジ",
+          "mond": "月明かり"
+        }
+      }
+    },
+    "ko": {
+      "name": "시간의 나무",
+      "description": "당신의 시계와 함께 사는 나무. 아침에는 새싹, 낮에는 무성한 잎, 저녁에는 꽃, 밤에는 반딧불이로 가득합니다. 클릭하면 새나 빛이 날아오릅니다.",
+      "labels": {
+        "color": "색",
+        "size": "크기",
+        "clock": "시각 표시",
+        "demo": "빠르게 (하루 = 2분)",
+        "code": "배경 코드",
+        "fontSize": "문자 크기 (px)",
+        "glow": "빛 번짐",
+        "speed": "속도",
+        "fps": "최대 FPS"
+      },
+      "options": {
+        "color": {
+          "natur": "자연스럽게",
+          "kirsche": "분홍",
+          "ahorn": "주황",
+          "mond": "달빛"
+        }
+      }
+    },
+    "zh": {
+      "name": "时光之树",
+      "description": "一棵随时钟生长的树：清晨是嫩芽，正午枝繁叶茂，傍晚繁花盛开，夜里满是萤火虫。点击时，会有飞鸟或光点腾空而起。",
+      "labels": {
+        "color": "颜色",
+        "size": "大小",
+        "clock": "显示时间",
+        "demo": "延时(1 天 = 2 分钟)",
+        "code": "背景代码",
+        "fontSize": "字符大小(px)",
+        "glow": "发光",
+        "speed": "速度",
+        "fps": "最大 FPS"
+      },
+      "options": {
+        "color": {
+          "natur": "自然",
+          "kirsche": "粉色",
+          "ahorn": "橙色",
+          "mond": "月光"
+        }
+      }
+    }
+  }
+}

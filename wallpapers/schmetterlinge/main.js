@@ -39,7 +39,7 @@
       for (let i = 0; i < n; i++) { const A = [fr(i * 0.618 + 0.17), i < 4 ? 2.1 + i * 0.35 : 1.6 - rnd() * 5, 0.75 + rnd() * 0.6, (i < 4 ? 0.42 : 0.36) * (0.85 + rnd() * 0.3)], ty = i % 5; ba.push(...A); for (const sd of [-1, 1]) { wa.push(...A); wk.push(ty, sd, 0, 0); } }
       for (let i = 0; i < 150; i++) dots.push((rnd() * 2 - 1) * 7, 0.4 + rnd() * 2.8, 3 - rnd() * 8, rnd());
       S = { gr: D.grid(4, 1, { 1: [g, 4, true], 2: [k, 2, true] }), fl: D.grid(7, 52, { 1: [fa, 4, true], 2: [fk, 4, true], 3: [fz, 2, true] }), st: D.tubes(st, 4), wi: D.grid(8, 10, { 1: [wa, 4, true], 2: [wk, 4, true] }), bo: D.grid(10, 6, { 1: [ba, 4, true] }), dots: D.mesh({ 0: [dots, 4] }),
-        B: D.program(AsciiDeep.BG_VS, BG), G: D.program(GR_VS, GR_FS), F: D.program(FL_VS, FL_FS), T: D.program(AsciiDeep.TUBE_VS, ST_FS), W: D.program(WI_VS.replace("uv.x*1.12", "uv.x*1.12"), WI_FS), K: D.program(BO_VS, ST_FS), O: D.program(DO_VS, DO_FS) };
+        B: D.program(AsciiDeep.BG_VS, BG), G: D.program(GR_VS, GR_FS), F: D.program(FL_VS, FL_FS), T: D.program(AsciiDeep.TUBE_VS, ST_FS), W: D.program(WI_VS, WI_FS), K: D.program(BO_VS, ST_FS), O: D.program(DO_VS, DO_FS) };
     },
     frame(s, t0) {
       if (!D.ok) return D.begin();

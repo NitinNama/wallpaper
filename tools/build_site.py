@@ -13,7 +13,7 @@ import datetime, hashlib, html, json, os, re, shutil, sys, urllib.parse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
-from site_texts import ANDROID, CATS, ED_TILES, FAQ, FEATURED, FEATURES, STATS, SYNONYMS, T  # noqa: E402
+from site_texts import ANDROID, LINUX, CATS, ED_TILES, FAQ, FEATURED, FEATURES, STATS, SYNONYMS, T  # noqa: E402
 from privacy_texts import PRIVACY, UPDATED
 
 OUT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "_site"))
@@ -37,6 +37,7 @@ for f in ("title.jpg", "gallery.jpg", "wallpapers.jpg"):
         shutil.copy(src, os.path.join(OUT, "img", f))
 
 shutil.copy(os.path.join(ROOT, "android", "app", "src", "main", "assets", "thumbs", "skorpion.webp"), os.path.join(OUT, "img", "phone.webp"))
+shutil.copy(os.path.join(ROOT, "site", "linux.webp"), os.path.join(OUT, "img", "linux.webp"))
 
 # ---------------------------------------------------------------- Wallpaper
 items = []
@@ -84,6 +85,10 @@ json.dump([{"id": x["slug"], "query": x["query"]} for x in layouts], open(os.pat
 CSP = ('<meta http-equiv="Content-Security-Policy" content="default-src \'self\' blob: data:; script-src \'self\' \'unsafe-inline\'; style-src \'self\' \'unsafe-inline\'; '
        'connect-src \'self\' blob: data:; worker-src \'self\' blob:; frame-src \'none\'; object-src \'none\'; form-action \'none\'; base-uri \'none\'">')
 cwall = []
+# Brücke für „Handy und PC verbinden“: eine Seite ohne Vorlage, der QR-Code zeigt auf /connect/#…
+os.makedirs(os.path.join(OUT, "connect"), exist_ok=True)
+shutil.copy(os.path.join(ROOT, "site", "connect.html"), os.path.join(OUT, "connect", "index.html"))
+shutil.move(os.path.join(OUT, "connect-page.js"), os.path.join(OUT, "connect", "connect-page.js"))
 src = os.path.join(ROOT, "community", "wallpapers")
 for d in sorted(os.listdir(src)) if os.path.isdir(src) else []:
     if not os.path.exists(os.path.join(src, d, "wallpaper.json")):
@@ -177,7 +182,7 @@ for lang, i in LANGS.items():
     tx = {k: v.replace("{N}", N) for k, v in T[lang].items()}
     root = "../" if lang == "de" else ""
     mine = sorted(({**w, "name": w["name"][lang], "desc": w["desc"][lang]} for w in items), key=lambda w: (order.index(w["category"]) if w["category"] in order else 99, w["name"].lower()))
-    app = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "AsciiLive", "alternateName": "ascii//live", "applicationCategory": "DesktopEnhancementApplication", "operatingSystem": "Windows 10, Windows 11, Android 8.0+",
+    app = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "AsciiLive", "alternateName": "ascii//live", "applicationCategory": "DesktopEnhancementApplication", "operatingSystem": "Windows 10, Windows 11, Linux, Android 8.0+",
            "description": tx["description"], "url": BASE + ("de/" if lang == "de" else ""), "downloadUrl": REPO + "/releases/latest", "image": BASE + f"img/social-{lang}.jpg", "inLanguage": ["de", "en", "tr", "es", "fr", "it", "pt", "nl", "pl", "ru", "ja", "ko", "zh"],
            "license": "https://creativecommons.org/licenses/by-nc-sa/4.0/", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "author": {"@type": "Person", "name": "samet04", "url": "https://github.com/samet04"}}
     faq = {"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": q[i], "acceptedAnswer": {"@type": "Answer", "text": strip(q[2 + i])}} for q in FAQ]}
@@ -191,7 +196,7 @@ for lang, i in LANGS.items():
     best = [by_id[x] for x in FEATURED]
     groups = [(c, [w for w in mine if w["category"] == c]) for c in dict.fromkeys(w["category"] for w in mine)]
     page(index, lang, "", head(lang, tx["title"], tx["description"], "", tx["ogTitle"], tx["ogDesc"], (app,), redirect=lang == "en"), {
-        "GRID": grid(best, root), "FEATURES": feats(FEATURES[:3]), "ANDROIDLIST": "".join(f"<li>{esc(x[i])}</li>" for x in ANDROID),
+        "GRID": grid(best, root), "FEATURES": feats(FEATURES[:3]), "ANDROIDLIST": "".join(f"<li>{esc(x[i])}</li>" for x in ANDROID), "LINUXLIST": "".join(f"<li>{esc(x[i])}</li>" for x in LINUX),
         "STATS": "".join(f'<div class="stat reveal"><div class="v">{s[0].replace("{N}", N)}</div><div class="l">{esc(s[1 + i])}</div></div>' for s in STATS),
         "WINGET": f'<p class="winget">{esc(tx["wingetLabel"])} <code>{esc(WINGET)}</code></p>' if WINGET else "",
         "DATA": data("", root, wallpapers=best, keepOrder=True, hero={w["id"]: w["name"] for w in mine}),
@@ -223,6 +228,6 @@ for path in ("", "library/", "features/", "community/", "faq/", "privacy/"):
         urls += f"  <url><loc>{BASE}{p}{path}</loc><lastmod>{today}</lastmod>{alt}</url>\n"
 open(os.path.join(OUT, "sitemap.xml"), "w").write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + urls + "</urlset>\n")
 # Texte für das Vorschaubild (build_thumbs.py)
-json.dump({l: {"title": T[l]["ogTitle"].split("–")[1].strip(), "sub": f"{N} " + ("Wallpaper · Windows & Android · kostenlos" if l == "de" else "wallpapers · Windows & Android · free")} for l in LANGS}, open(os.path.join(OUT, "social.json"), "w", encoding="utf-8"), ensure_ascii=False)
+json.dump({l: {"title": T[l]["ogTitle"].split("–")[1].strip(), "sub": f"{N} " + ("Wallpaper · Windows, Linux & Android · kostenlos" if l == "de" else "wallpapers · Windows, Linux & Android · free")} for l in LANGS}, open(os.path.join(OUT, "social.json"), "w", encoding="utf-8"), ensure_ascii=False)
 open(os.path.join(OUT, ".nojekyll"), "w").close()
 print(f"{OUT}: {N} Wallpaper, {len(layouts)} Community-Layouts, {len(cwall)} Community-Wallpaper")

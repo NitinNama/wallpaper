@@ -8,13 +8,13 @@
   const Native = window.Native || {
     load: () => JSON.stringify({ current: localStorage.cur || "skorpion", active: !!localStorage.cur, data: JSON.parse(localStorage.data || "{}"), lang: new URLSearchParams(location.search).get("lang") || "de", version: "dev", webview: "" }),
     save: (d) => { localStorage.data = d; }, apply: (i) => { localStorage.cur = i; return "ok"; }, picker: () => "none", open: (u) => window.open(u), portrait() {},
-    ready() { setTimeout(() => App.enter(), 60); }, canBack() {},
-    url: (i) => { const d = JSON.parse(localStorage.data || "{}"); return "/wallpapers/" + i + "/index.html?mobile=1&dpr=2&fpsMax=30&lang=" + app.lang + "&p=" + encodeURIComponent(JSON.stringify((d.values || {})[i] || {})); },
+    ready() { setTimeout(() => App.enter(), 60); }, canBack() {}, tilt() {}, checkUpdate(m) { if (m) setTimeout(() => App.update({ state: "new", version: "2.0.0", page: "" }), 400); }, installUpdate() {}, under() { setTimeout(() => App.under(true), 100); }, skipUpdate() {}, copy: (x) => navigator.clipboard && navigator.clipboard.writeText(x), share: (x) => console.log(x),
+    url: (i) => { const d = JSON.parse(localStorage.data || "{}"); return "/wallpapers/" + i + "/index.html?mobile=1&dpr=2&fpsMax=30&lang=" + app.lang + "&depth=" + set("depth") + (set("wx") ? "&wx=1" : "") + (set("city") ? "&city=" + encodeURIComponent(set("city")) : "") + "&p=" + encodeURIComponent(JSON.stringify((d.values || {})[i] || {})); },
   };
 
   const app = { lang: "en", list: [], byId: {}, cat: "all", current: "", active: false, version: "", open: null };
   let data = { values: {}, favs: [], settings: {} };
-  const SET = { quality: "balanced", touch: true, saverStop: true, auto: "off", autoFrom: "all", lang: "auto", theme: "" };
+  const SET = { quality: "balanced", touch: true, saverStop: true, auto: "off", autoFrom: "all", lang: "auto", theme: "", depth: 0.9, wx: false, city: "", updates: true, work: 25, rest: 5, focus: null };
   const set = (k) => (k in data.settings ? data.settings[k] : SET[k]);
   const save = () => Native.save(JSON.stringify(data));
 
@@ -145,7 +145,7 @@
   function stage() {
     clearTimeout(stageT);
     if (frame) frame.remove();
-    if (!app.open) { frame = null; return; }
+    Native.tilt(!!app.open); if (!app.open) { frame = null; return; }
     const f = (frame = el("iframe"));
     f.onload = () => setTimeout(() => f.classList.add("on"), 350);
     f.src = Native.url(app.open.id);
@@ -265,10 +265,29 @@
     }
     const fx = el("div"), more = el("button", "more", t("fxTitle"));
     const used = EFFECTS.some((k) => +valOf(w, k) > 0) || (valOf(w, "look") || "original") !== "original";
-    fx.hidden = !(props.fx || used); more.onclick = () => { props.fx = fx.hidden; reveal(fx, fx.hidden); if (props.fx) setTimeout(() => more.scrollIntoView({ block: "start", behavior: calm.matches ? "auto" : "smooth" }), 60); };
+    fx.hidden = !(props.fx || used); more.onclick = () => { props.fx = fx.hidden; reveal(fx, fx.hidden); if (props.fx) setTimeout(() => show(more), 60); };
     if (!P.charset && !P.look && !w.m.free && !NO_LOOK.includes(w.id)) fx.append(options(t("look"), LOOKS.map((v) => [v, t("lk" + v)]), valOf(w, "look") || "original", (x) => setVal(w, "look", x === "original" ? undefined : x)));
     for (const k of EFFECTS) if (!P[k]) fx.append(slider(t(k), { min: 0, max: 1, step: 0.05 }, valOf(w, k) || 0, (x) => setVal(w, k, x || undefined)));
-    fill(box, ...out, more, fx);
+    const show = (e) => box.scrollTo({ top: e.offsetTop - box.offsetTop, behavior: calm.matches ? "auto" : "smooth" }); // nicht scrollIntoView: das verschiebt auch die Karte dahinter
+    const mixed = MIX.some((k) => valOf(w, k)), blend = el("div"), open2 = el("button", "more", t("mixTitle")); blend.hidden = !(props.mix || mixed);
+    open2.onclick = () => { props.mix = blend.hidden; reveal(blend, blend.hidden); if (props.mix) setTimeout(() => show(open2), 60); };
+    blend.append(...mixRows(w)); fill(box, ...out, open2, blend, more, fx);
+  }
+
+  // ------------------------------------------------------------------ Mischen: Effekt darüber und eine zweite Szene
+  const MIX = ["layer", "mix"], GOOD = ["neonqualle", "neonkoi", "quallen", "matrix", "feuerwerk", "neonwal", "phoenix", "neongalaxie", "schmetterlinge", "neonkolibri", "pusteblume", "gluehwuermchen", "sternbilder", "neonaxolotl", "neonkrake", "schwarm", "polarlicht", "tinte"];
+  function mixRows(w) {
+    const auto = set("wx"), can = auto || set("city"), kinds = AsciiConnect.LAYERS.filter((k) => k !== "live" || (can && !auto)), now = valOf(w, "layer") || "", mix = valOf(w, "mix") || "";
+    const list = auto ? [["", t("lylive")], ["none", t("lynone")]] : [["", t("lynone")]], rows = [];
+    const power = slider(t("layerA"), { min: 0.2, max: 1.5, step: 0.05 }, valOf(w, "layerA") == null ? 1 : valOf(w, "layerA"), (x) => setVal(w, "layerA", x === 1 ? undefined : x)); power.hidden = !(now || auto) || now === "none";
+    rows.push(options(t("layer"), [...list, ...kinds.map((k) => [k, t("ly" + k)])], now, (x) => { setVal(w, "layer", x || undefined); reveal(power, !!(x || auto) && x !== "none"); }), power);
+    const clear = slider(t("mixA"), { min: 0.1, max: 1, step: 0.05 }, valOf(w, "mixA") == null ? 0.8 : valOf(w, "mixA"), (x) => setVal(w, "mixA", x === 0.8 ? undefined : x)); clear.hidden = !mix;
+    const [r] = row(t("mix")), strip = el("div", "strip"), rank = (i) => { const k = GOOD.indexOf(i); return k < 0 ? 99 : k; }, all = app.list.filter((x) => x.id !== w.id && !x.m.game && !["kacheln", "zitate", "taschenrechner"].includes(x.id)).sort((a, b) => rank(a.id) - rank(b.id));
+    for (const x of [null, ...all]) {
+      const id = x ? x.id : "", b = el("button", id === mix ? "on" : ""), pic = el("span", "pic"); if (x) { const im = el("img"); im.loading = "lazy"; im.decoding = "async"; im.alt = ""; im.src = "/thumbs/" + id + ".webp"; pic.append(im); } else pic.classList.add("no");
+      b.append(pic, el("span", "", x ? nameOf(x) : t("mixnone"))); b.onclick = () => { strip.querySelectorAll(".on").forEach((q) => q.classList.remove("on")); b.classList.add("on"); setVal(w, "mix", id || undefined); reveal(clear, !!id); }; strip.append(b);
+    }
+    r.append(el("small", "", t("mixSub")), strip); rows.push(r, clear); return rows;
   }
 
   /** „Mein Desktop“: fertige Anordnungen fürs Hochformat, dazu der Ort fürs Wetter */
@@ -289,14 +308,19 @@
     const box = $("setBody"), sec = (...c) => { const s = el("section"); s.append(...c); return s; }, sub = (r, text) => { r.querySelector(".cap").after(el("small", "", text)); return r; };
     const go = (label, note, fn) => { const b = el("button", "go"), s = el("span", "", label); if (note) { const m = el("small", "", note); m.style.cssText = "display:block;color:var(--muted);font-size:13px"; s.append(m); } b.append(s); b.insertAdjacentHTML("beforeend", '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'); b.onclick = fn; return b; };
     const from = options(t("from"), [["all", t("all")], ["favs", t("favs")]], set("autoFrom"), put("autoFrom")); from.hidden = set("auto") === "off";
-    fill(box, 
+    const city = textField(t("wxPlace"), set("city"), later(put("city"), 700)); city.querySelector("input").placeholder = t("wxPlaceHint"); city.querySelector("input").maxLength = 80; city.hidden = !set("wx");
+    fill(box,
       sec(sub(options(t("performance"), [["saver", t("qSaver")], ["balanced", t("qBalanced")], ["high", t("qHigh")]], set("quality"), put("quality")), t("qualitySub")),
         toggle(t("saverStop"), set("saverStop"), put("saverStop"), t("saverStopSub"))),
       sec(toggle(t("touchOn"), set("touch"), put("touch"), t("touchOnSub"))),
       sec(sub(options(t("auto"), [["off", t("off").replace(/^./, (c) => c.toLocaleUpperCase(app.lang))], ["unlock", t("acUnlock")], ["hour", t("plHour")], ["day", t("plDay")]], set("auto"), (v) => { put("auto")(v); reveal(from, v !== "off"); }), t("autoSub")), from),
       sec(sub(options(t("colors"), COLORS.map(([v, k, d]) => [v, t(k), d === null ? "conic-gradient(#ff5a5a, #ffd24a, #5ae08a, #5ab8ff, #b07aff, #ff5a5a)" : v]), set("theme"), put("theme")), t("colorsSub"))),
+      sec(sub(options(t("depth"), [[0, t("dpOff")], [0.5, t("dpSoft")], [0.9, t("dpNormal")], [1.4, t("dpStrong")]], set("depth"), put("depth")), t("depthSubPhone"))),
+      sec(toggle(t("wxAll"), set("wx"), (v) => { put("wx")(v); reveal(city, v); if (v && !set("city")) setTimeout(() => city.querySelector("input").focus(), 300); }, t("wxAllSub")), city),
+      sec(go(t("focus"), t("focusSub"), focusDialog), go(t("link"), t("linkSub"), linkDialog)),
       sec(options(t("language"), [["auto", t("langAuto")], ...LANGS], set("lang"), (v) => { put("lang")(v); start(); settings(); })),
-      sec(go(t("picker"), t("pickerSub"), () => { if (Native.picker() === "none") toast(t("noPicker")); }), go(t("project"), null, () => Native.open("https://github.com/samet04/AsciiLive")), el("div", "about", t("about", app.version) + (app.webview ? " · WebView " + app.webview : ""))),
+      sec(toggle(t("upAuto"), set("updates"), put("updates"), t("upAutoSub")), go(t("upCheck"), null, () => Native.checkUpdate(true))),
+      sec(go(t("under"), t("underSub"), underDialog), go(t("picker"), t("pickerSub"), () => { if (Native.picker() === "none") toast(t("noPicker")); }), go(t("project"), null, () => Native.open("https://github.com/samet04/AsciiLive")), el("div", "about", t("about", app.version) + (app.webview ? " · WebView " + app.webview : ""))),
     );
     $("setTitle").textContent = t("settings");
     if (!$("settings").hidden) return; // nur die Sprache hat gewechselt
@@ -311,14 +335,95 @@
     move(e, [{ transform: at }, { transform: "translateX(100%)" }], 320, "cubic-bezier(.3, 0, .3, 1)").then(() => { if (e._turn === n) e.hidden = true; e.classList.remove("closing"); release(); });
   }
 
+  const later = (fn, ms) => { let h = 0; return (v) => { clearTimeout(h); h = setTimeout(() => fn(v), ms); }; };
+
+  // ------------------------------------------------------------------ Dialog von unten: Fokus, Verbinden, Update
+  function dialog(title, ...body) {
+    const d = $("dialog"), panel = $("panel"), fresh = d.hidden || d.classList.contains("closing"); turn(d); d.classList.remove("closing"); d.hidden = false; panel.style.transform = "";
+    fill(panel, el("h2", "", title), ...body); panel.scrollTop = 0; sync();
+    if (fresh) { move($("veil"), [{ opacity: 0 }, { opacity: 1 }], 240, "linear"); move(panel, [{ transform: "translateY(100%)" }, { transform: "none" }], 380); } else move(panel, [{ opacity: 0.4 }, { opacity: 1 }], 200, "ease-out");
+  }
+  function closeDialog() {
+    const d = $("dialog"), n = turn(d), at = $("panel").style.transform || "none"; if (d.hidden) return; d.classList.add("closing"); clearInterval(focusDialog.t); sync();
+    move($("veil"), [{ opacity: 1 }, { opacity: 0 }], 220, "linear"); move($("panel"), [{ transform: at }, { transform: "translateY(100%)" }], 240, "cubic-bezier(.3, 0, .6, 1)").then(() => { if (d._turn === n) { d.hidden = true; d.classList.remove("closing"); $("panel").style.transform = ""; sync(); } });
+  }
+  const button = (cls, text, fn) => { const b = el("button", cls, text); b.onclick = fn; return b; }, note = (text) => el("p", "note", text);
+  const line = (...b) => { const r = el("div", "actions"); r.append(...b); return r; };
+
+  // Fokus-Modus: gespeichert wird nur der Startzeitpunkt, alles andere rechnen App und Wallpaper daraus
+  function phase() {
+    const f = set("focus"); if (!f) return null; const w = f.work * 60, r = f.rest * 60, e = Math.max(0, (f.held || Date.now() - f.start) / 1000), at = e % (w + r), work = at < w;
+    const left = Math.ceil(work ? w - at : w + r - at); return { work, held: !!f.held, round: Math.floor(e / (w + r)) + 1, done: work ? at / w : (at - w) / r, text: String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0") };
+  }
+  function focusDialog() {
+    clearInterval(focusDialog.t); const p = phase(), paint = () => { chipFocus(); const q = phase(); if (!q || !big.isConnected) { clearInterval(focusDialog.t); return; } big.textContent = q.text; state.textContent = t(q.work ? "focusWork" : "focusRest") + " · " + t("focusRound", q.round); bar.style.transform = "scaleX(" + q.done + ")"; big.classList.toggle("held", q.held); };
+    const big = el("div", "big"), state = el("div", "state"), track = el("div", "track"), bar = el("i"); track.append(bar);
+    if (p) {
+      const f = set("focus"); dialog(t("focus"), state, big, track, line(button("primary", t(p.held ? "focusGo" : "focusHold"), () => { put("focus")(f.held ? { start: Date.now() - f.held, work: f.work, rest: f.rest } : { start: f.start, work: f.work, rest: f.rest, held: Date.now() - f.start }); focusDialog(); }), button("second", t("focusStop"), () => { put("focus")(null); chipFocus(); focusDialog(); })));
+      paint(); if (!p.held) focusDialog.t = setInterval(paint, 500);
+    } else {
+      const mins = (list, k) => list.map((m) => [m, t("minutes", m)]); const need = app.active ? [] : [note(t("focusNeed"))];
+      dialog(t("focus"), note(t("focusSub")), options(t("focusWork"), mins([15, 25, 45, 60, 90]), set("work"), put("work")), options(t("focusRest"), mins([3, 5, 10, 15, 20]), set("rest"), put("rest")), ...need, line(button("primary", t("focusStart"), () => { put("focus")({ start: Date.now(), work: set("work"), rest: set("rest") }); focusDialog(); })));
+    }
+  }
+  /** Standbild der aktuellen Szene für die App-Übersicht: kurz bildschirmfüllend zeigen, die App macht davon ein Bild */
+  function underDialog() {
+    dialog(t("under"), note(t("underAsk")), ...(app.sdk >= 34 ? [note(t("underNew"))] : []), line(button("second", t("edCancel"), closeDialog), button("primary", t("underGo"), () => {
+      closeDialog(); Native.portrait(true);
+      const f = el("iframe", "shot"); f.src = Native.url(app.current); document.body.append(f); toast(t("underBusy"));
+      const t0 = Date.now(), up = () => { try { return f.contentWindow.AsciiLive._ready; } catch (e) { return false; } };
+      const look = setInterval(() => { // erst aufnehmen, wenn die Szene wirklich zu sehen ist
+        const over = Date.now() - t0 > 20000; if (!up() && !over) return;
+        clearInterval(look); if (!up()) { shotDone(false); return; }
+        setTimeout(() => Native.under(), Math.max(3000, 5200 - (Date.now() - t0))); setTimeout(shotDone, 14000); // der Hinweis ist dann weg und die Szene voll da
+      }, 200);
+    })));
+  }
+  function shotDone(ok) { const f = document.querySelector(".shot"); if (!f) return; f.remove(); Native.portrait(false); if (!ok) toast(t("underBad")); }
+  /** Kleine Uhr oben neben dem Zahnrad, solange der Fokus-Modus läuft */
+  function chipFocus() { const p = phase(), c = $("focusTime"); c.textContent = p ? p.text : ""; c.hidden = !p; clearInterval(chipFocus.t); if (p && !p.held) chipFocus.t = setInterval(() => { const q = phase(); if (q) c.textContent = q.text; else chipFocus(); }, 1000); }
+
+  // Handy und PC verbinden
+  const manifest = (i) => (Object.prototype.hasOwnProperty.call(app.byId, i) ? app.byId[i].m : null);
+  async function linkDialog() {
+    const mine = { favs: data.favs, current: app.current, values: AsciiConnect.own(data.values, manifest), settings: { theme: set("theme"), depth: set("depth"), wx: set("wx"), work: set("work"), rest: set("rest") } };
+    const { url, cut } = await AsciiConnect.pack(mine, 1300), pic = el("canvas", "qr"), [r] = row(t("linkPaste")), i = el("input"), bad = el("p", "note bad"); AsciiConnect.draw(pic, url, 900); pic.setAttribute("role", "img"); pic.setAttribute("aria-label", "QR");
+    i.type = "text"; i.setAttribute("aria-label", t("linkPaste")); i.placeholder = "https://…"; r.append(i); bad.hidden = true;
+    const look = async () => { const d = await AsciiConnect.unpack(i.value); if (d) take(d); else { bad.textContent = t("linkBad"); bad.hidden = false; } };
+    i.onkeydown = (e) => { if (e.key === "Enter") look(); }; i.oninput = () => { bad.hidden = true; };
+    dialog(t("link"), note(t("linkSub")), pic, ...(cut ? [note(t("linkCut", cut))] : []), note(t("linkSend")), line(button("primary", t("linkShare"), () => Native.share(url)), button("second", t("linkCopy"), () => { Native.copy(url); toast(t("linkCopied")); })), r, bad, line(button("second wide", t("linkOpen"), look)));
+  }
+  /** Erst zeigen, was ankommt, dann fragen: Der Link kann von überall kommen */
+  function take(raw) {
+    const d = AsciiConnect.check(raw, manifest), fresh = d.favs.filter((i) => !data.favs.includes(i)), vals = Object.keys(d.values).length, list = el("ul", "list"), add = (x) => list.append(el("li", "", x)), sets = Object.keys(d.settings).length;
+    if (!fresh.length && !vals && !sets && !d.current) { toast(t("linkBad")); return; }
+    if (d.current && app.active) add(t("linkCur", nameOf(app.byId[d.current]))); if (fresh.length) add(t("linkFavs", fresh.length)); if (vals) add(t("linkVals", vals)); if (sets) add(t("linkSets"));
+    dialog(t("linkAsk"), list, line(button("primary", t("linkTake"), () => {
+      data.favs.push(...fresh); Object.assign(data.values, d.values); Object.assign(data.settings, d.settings); save(); if (d.current && app.active) { Native.apply(d.current); app.current = d.current; }
+      closeDialog(); grid(true); if (!$("settings").hidden) settings(); if (app.open) reloadStage(); toast(t("linkDone"));
+    }), button("second", t("edCancel"), closeDialog)));
+  }
+
+  // Updates
+  function update(m) {
+    if (m.state === "new") dialog(t("upNew", m.version), note(t("upSub", app.version)), line(button("primary", t("upGet"), () => { busyBar(0); Native.installUpdate(); })), line(button("second wide", t("upNotes"), () => Native.open(m.page))), line(button("second wide", t("upLater"), closeDialog)), line(button("link", t("upSkip"), () => { Native.skipUpdate(); closeDialog(); })));
+    else if (m.state === "busy") busyBar(m.percent);
+    else { if ($("panel").querySelector(".track.up")) closeDialog(); toast(t({ none: "upNone", fail: "upFail", broken: "upBroken", allow: "upAllow", ask: "upAsk" }[m.state] || "upFail")); }
+  }
+  function busyBar(p) {
+    let b = $("panel").querySelector(".track.up i"); if (!b || $("dialog").hidden) { const tr2 = el("div", "track up"); b = el("i"); tr2.append(b); dialog(t("upGet"), note(t("upBusy", p)), tr2); }
+    b.style.transform = "scaleX(" + p / 100 + ")"; $("panel").querySelector(".note").textContent = t("upBusy", p);
+  }
+
   // ------------------------------------------------------------------ Zurück-Geste: die offene Ansicht folgt dem Finger
-  const layer = () => (!$("settings").hidden && !$("settings").classList.contains("closing") ? "settings" : app.open ? ($("view").classList.contains("adjusting") ? "sheet" : $("view").classList.contains("bare") ? "bare" : "view") : "");
+  const layer = () => (!$("dialog").hidden && !$("dialog").classList.contains("closing") ? "dialog" : !$("settings").hidden && !$("settings").classList.contains("closing") ? "settings" : app.open ? ($("view").classList.contains("adjusting") ? "sheet" : $("view").classList.contains("bare") ? "bare" : "view") : "");
   /** Nur wenn hier etwas zu schließen ist, fängt die App "Zurück" ab. Sonst zeigt Android seine eigene Animation zum Startbildschirm. */
   function sync() { Native.canBack(!!(layer() || $("q").value || app.cat !== "all")); }
-  function release() { for (const id of ["settings", "card", "sheet"]) { $(id).style.transform = ""; $(id).style.clipPath = ""; } $("shade").style.opacity = $("library").style.transform = $("library").style.opacity = ""; }
+  function release() { for (const id of ["settings", "card", "sheet", "panel"]) { $(id).style.transform = ""; $(id).style.clipPath = ""; } $("shade").style.opacity = $("library").style.transform = $("library").style.opacity = ""; }
   function dragBack(p) {
     const l = layer(); if (calm.matches) return;
-    if (l === "settings") { $("settings").style.transform = `translateX(${p * 14}%)`; $("library").style.transform = "translateX(-22%)"; $("library").style.opacity = 0.4; }
+    if (l === "dialog") $("panel").style.transform = `translateY(${p * 22}%)`;
+    else if (l === "settings") { $("settings").style.transform = `translateX(${p * 14}%)`; $("library").style.transform = "translateX(-22%)"; $("library").style.opacity = 0.4; }
     else if (l === "sheet") $("sheet").style.transform = `translateY(${p * 22}%)`;
     else if (l === "view") { $("card").style.transform = `scale(${1 - p * 0.12})`; $("card").style.clipPath = `inset(0px 0px round ${p * 30}px)`; $("shade").style.opacity = 1 - p * 0.45; }
   }
@@ -329,7 +434,7 @@
 
   function read() {
     const s = JSON.parse(Native.load());
-    app.current = s.current; app.active = s.active; app.lang = s.lang; app.version = s.version; app.webview = s.webview;
+    app.current = s.current; app.active = s.active; app.lang = s.lang; app.version = s.version; app.sdk = s.sdk || 0; app.webview = s.webview;
     data = Object.assign({ values: {}, favs: [], settings: {} }, s.data);
     I18N.set(app.lang);
   }
@@ -340,7 +445,7 @@
     // Auf der ersten Seite stehen die Szenen vorn, die auf dem Handy am meisten können
     app.list.sort((a, b) => (b.m.free && !b.m.game ? 1 : 0) - (a.m.free && !a.m.game ? 1 : 0));
     $("q").placeholder = t("search"); $("q").setAttribute("aria-label", t("search"));
-    $("openSettings").setAttribute("aria-label", t("settings")); $("adjust").textContent = t("veAdjust"); $("reset").textContent = t("reset");
+    $("openSettings").setAttribute("aria-label", t("settings")); $("openFocus").setAttribute("aria-label", t("focus")); chipFocus(); $("adjust").textContent = t("veAdjust"); $("reset").textContent = t("reset");
     for (const id of ["back", "setBack", "sheetClose"]) $(id).setAttribute("aria-label", t("back"));
     $("hide").setAttribute("aria-label", t("hide")); $("fav").setAttribute("aria-label", t("favs"));
     chips(); grid(); viewState(); sync();
@@ -357,15 +462,18 @@
 
   window.App = {
     insets(top, bottom) { const r = document.documentElement.style; r.setProperty("--top", top + "px"); r.setProperty("--bottom", bottom + "px"); },
-    enter, dragBack,
+    enter, dragBack, update, under: shotDone,
+    tilt(x, y) { tell({ asciilive: "tilt", x, y }); },
+    async connect(code) { const d = await AsciiConnect.unpack(code); if (d) take(d); else toast(t("linkBad")); },
     dropBack() { // Geste abgebrochen: zurückfedern
-      for (const id of ["settings", "card", "sheet"]) { const e = $(id), f = {}, z = {}; if (!e.style.transform) continue; f.transform = e.style.transform; z.transform = "none"; if (e.style.clipPath) { f.clipPath = e.style.clipPath; z.clipPath = FULL.clipPath; } move(e, [f, z], 220); }
+      for (const id of ["settings", "card", "sheet", "panel"]) { const e = $(id), f = {}, z = {}; if (!e.style.transform) continue; f.transform = e.style.transform; z.transform = "none"; if (e.style.clipPath) { f.clipPath = e.style.clipPath; z.clipPath = FULL.clipPath; } move(e, [f, z], 220); }
       release();
     },
     /** Zurück-Taste: true = hier erledigt */
     back() {
       const l = layer();
-      if (l === "settings") closeSettings();
+      if (l === "dialog") closeDialog();
+      else if (l === "settings") closeSettings();
       else if (l === "sheet") sheet(false);
       else if (l === "bare") $("view").classList.remove("bare");
       else if (l === "view") closeView();
@@ -374,16 +482,16 @@
       else return false;
       return true;
     },
-    pause() { tell({ asciilive: "pause", paused: true }); },
+    pause() { Native.tilt(false); tell({ asciilive: "pause", paused: true }); },
     resume() {
-      const before = app.current + app.active; read(); viewState(); tell({ asciilive: "pause", paused: false });
+      const before = app.current + app.active; read(); viewState(); chipFocus(); tell({ asciilive: "pause", paused: false }); Native.tilt(!!app.open);
       if (before !== app.current + app.active) grid();
     },
   };
 
   $("q").oninput = () => { grid("top"); sync(); };
   $("q").onkeydown = (e) => { if (e.key === "Enter") $("q").blur(); };
-  $("openSettings").onclick = settings;
+  $("openSettings").onclick = settings; $("openFocus").onclick = focusDialog; $("veil").onclick = closeDialog;
   $("setBack").onclick = $("back").onclick = () => App.back();
   $("hide").onclick = () => $("view").classList.toggle("bare");
   $("fav").onclick = () => { const i = app.open.id, k = data.favs.indexOf(i); if (k < 0) data.favs.push(i); else data.favs.splice(k, 1); save(); viewState(); if (k < 0) pop($("fav").firstChild); };
@@ -401,6 +509,6 @@
     start();
     // bereit, sobald die ersten Vorschaubilder da sind (höchstens 500 ms warten)
     const first = [...$("grid").querySelectorAll("img")].slice(0, 6).map((i) => new Promise((ok) => { if (i.complete) ok(); else { i.addEventListener("load", ok); i.addEventListener("error", ok); } }));
-    Promise.race([Promise.all(first), new Promise((ok) => setTimeout(ok, 500))]).then(() => Native.ready());
+    Promise.race([Promise.all(first), new Promise((ok) => setTimeout(ok, 500))]).then(() => { Native.ready(); if (set("updates")) setTimeout(() => Native.checkUpdate(false), 2500); });
   });
 })();
