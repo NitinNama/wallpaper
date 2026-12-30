@@ -108,7 +108,7 @@ pub fn dirs() -> Dirs {
 }
 
 pub fn run() { unsafe {
-    let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED); if saver::handle_args() { return; }
+    let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2); let _ = CoInitializeEx(None, COINIT_APARTMENTTHREADED); if saver::handle_args() { return; } if args("--neustart").is_some() { std::thread::sleep(std::time::Duration::from_secs(4)); }
     let dirs = dirs(); let _ = std::fs::create_dir_all(&dirs.data); let _ = std::fs::create_dir_all(&dirs.cache); 
     let test = args("--data").is_some(); let name = |n: &str| wide(&format!("AsciiLive.{n}{}", if test { ".Test" } else { "" }));
     // Läuft diese Fassung schon, zeigt sie ihre Galerie. Läuft noch die .NET-App, wird sie gebeten, sich zu beenden.
@@ -196,11 +196,11 @@ impl App {
         match e {
             Event::Log(k, t) => if k > 1 { error(&format!("{key}: {t}")) } else if k == 1 { log(&format!("{key}: {t}")) } else { debug(|| format!("{key}: {t}")) }, Event::Post(_) => {}
             Event::Loaded => { let id = h.id.clone(); log(&format!("{key}: {id} läuft")); h.loaded = true; h.tries = 0; let paused = h.paused; self.pause_view(&key, paused, true); self.greet(&key); if self.hosts.values().all(|h| h.loaded) && !self.retired.is_empty() { self.timer(T::Retire, 700); } }
-            Event::Failed(t) => { h.tries += 1; let again = h.tries < 4; error(&format!("{key}: {t} (Versuch {})", h.tries)); if h.tries >= 4 { return self.restart(); } if true { let old = self.hosts.remove(&key).unwrap(); let n = old.tries; Self::close(old); std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_secs(2)); post(move |a| { a.sync(false); if let Some(h) = a.hosts.get_mut(&key) { h.tries = n; } }); }); } }
+            Event::Failed(t) => { h.tries += 1; error(&format!("{key}: {t} (Versuch {})", h.tries)); if h.tries >= 4 { return self.restart(); } { let old = self.hosts.remove(&key).unwrap(); let n = old.tries; Self::close(old); std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_secs(2)); post(move |a| { a.sync(false); if let Some(h) = a.hosts.get_mut(&key) { h.tries = n; } }); }); } }
         }
     }
     /// Die Grafik kommt nicht wieder (Treiber neu gestartet): einmal ganz neu anfangen, aber nicht im Kreis
-    fn restart(&mut self) { if self.begun.elapsed().as_secs() < 90 { error("Grafik fällt immer wieder aus, kein weiterer Versuch"); return; } log("Neustart wegen der Grafik"); if let Ok(e) = std::env::current_exe() { let _ = std::process::Command::new("cmd").args(["/c", "ping -n 4 127.0.0.1 >nul & start \"\" "]).arg(e).arg("--tray").spawn(); } self.exit(); }
+    fn restart(&mut self) { if self.begun.elapsed().as_secs() < 90 { error("Grafik fällt immer wieder aus, kein weiterer Versuch"); return; } log("Neustart wegen der Grafik"); if let Ok(e) = std::env::current_exe() { let _ = std::process::Command::new(e).args(["--tray", "--neustart"]).spawn(); } self.exit(); }
     /// Was ein frisch geladenes Wallpaper wissen muss
     fn greet(&mut self, key: &str) { let f = self.s.get("focus").clone(); if !f.is_null() { self.tell(key, &json!({ "type": "focus", "focus": f }).to_string()); } if let Some(w) = self.weather.clone().filter(|_| self.wants_weather()) { self.tell(key, &w); } self.media_key.clear(); self.push_pomodoro(); }
     fn tell(&self, key: &str, m: &str) { if let Some(h) = self.hosts.get(key).filter(|h| !h.paused) { match &h.view { Some(View::Native(s)) => s.send(Msg::Host(m.into())), Some(View::Web(v)) => v.post(m), None => {} } } }
