@@ -30,7 +30,10 @@ pub fn monitors() -> Vec<Monitor> {
         }
         true.into()
     } }
-    let mut v: Vec<Monitor> = vec![]; unsafe { let _ = EnumDisplayMonitors(None, None, Some(each), LPARAM(&mut v as *mut _ as isize)); } v.sort_by_key(|m| (m.area.x, m.area.y)); v
+    let mut v: Vec<Monitor> = vec![]; unsafe { let _ = EnumDisplayMonitors(None, None, Some(each), LPARAM(&mut v as *mut _ as isize)); } v.sort_by_key(|m| (m.area.x, m.area.y));
+    // zum Testen: den ersten Monitor in n Streifen teilen, als wären es n Monitore mit 150 % Skalierung
+    if let (Some(n), Some(m)) = (super::args("--monitore").and_then(|n| n.parse::<i32>().ok()).filter(|n| *n > 0), v.first().cloned()) { let w = m.area.w / n; v = (0..n).map(|i| { let mut c = m.clone(); c.key = format!("Streifen{i}"); c.area = Area { x: m.area.x + i * w, w, ..m.area }; c.work = Area { x: c.area.x, w, ..m.work }; c.primary = i == 0; c.dpi = 1.5; c }).collect(); }
+    v
 }
 pub fn whole(all: &[Monitor]) -> Area { let x = all.iter().map(|m| m.area.x).min().unwrap_or(0); let y = all.iter().map(|m| m.area.y).min().unwrap_or(0); Area { x, y, w: all.iter().map(|m| m.area.x + m.area.w).max().unwrap_or(1) - x, h: all.iter().map(|m| m.area.y + m.area.h).max().unwrap_or(1) - y } }
 

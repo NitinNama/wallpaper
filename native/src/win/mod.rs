@@ -59,7 +59,7 @@ impl Pomodoro { fn ms(&self) -> i64 { self.sum + if self.at > 0 { now_ms() - sel
 pub struct App {
     pub s: Settings, pub dirs: Dirs, lib: Vec<Wallpaper>, main: HWND, hosts: HashMap<String, Host>, retired: Vec<Host>, hidden: HashSet<String>, gallery: Option<(HWND, Web)>, exiting: bool, warned: bool,
     audio: sys::Audio, stats: sys::Stats, perf: sys::Perf, media_busy: bool, media_key: String, pomo: Pomodoro, focus_phase: i64, weather: Option<String>, weather_at: Option<Instant>, weather_busy: bool, is_day: Option<bool>, located: Option<Instant>, locating: bool,
-    hotkeys: HashMap<i32, String>, hotkey_ok: Map<String, Value>, timers: HashSet<usize>, tray_msg: u32, clip: Option<(PathBuf, std::fs::File)>, checking: bool, busy: bool, test: bool,
+    hotkeys: HashMap<i32, String>, hotkey_ok: Map<String, Value>, timers: HashSet<usize>, tray_msg: u32, clip: Option<(PathBuf, std::fs::File)>, checking: bool, busy: bool, test: bool, begun: Instant,
 }
 
 // ================================================================== Fenster und Start
@@ -115,12 +115,12 @@ pub fn run() { unsafe {
     let mine = CreateMutexW(None, true, PCWSTR(name("Rust").as_ptr())); if GetLastError() == ERROR_ALREADY_EXISTS { if let Ok(e) = OpenEventW(EVENT_MODIFY_STATE, false, PCWSTR(name(if args("--exit").is_some() { "Exit" } else { "ShowGallery" }).as_ptr())) { let _ = SetEvent(e); } return; } if args("--exit").is_some() { return; }
     if let Ok(e) = OpenEventW(EVENT_MODIFY_STATE, false, PCWSTR(name("Exit").as_ptr())) { let _ = SetEvent(e); let _ = CloseHandle(e); std::thread::sleep(std::time::Duration::from_millis(2500)); }
     let single = CreateMutexW(None, true, PCWSTR(name("SingleInstance").as_ptr())); std::mem::forget((mine, single));
-    let s = Settings::load(dirs.data.join("settings.json")); let clean = support::open(dirs.data.join("logs"), s.b("debugLog") || std::env::args().any(|a| a == "--debug")); sys::watch_crashes(); if !clean { error("beim letzten Mal nicht ordentlich beendet"); }
+    let s = Settings::load(dirs.data.join("settings.json")); let clean = support::open(dirs.data.join("logs"), s.b("debugLog") || env!("CARGO_PKG_VERSION").contains("preview") || std::env::args().any(|a| a == "--debug")); sys::watch_crashes(); if !clean { error("beim letzten Mal nicht ordentlich beendet"); }
     engine::init();
     class(w!("AsciiLive.Main"), Some(main_proc), 0); class(w!("AsciiLive.View"), Some(view_proc), 0); class(w!("AsciiLive.Gallery"), Some(gallery_proc), 0x100f0f);
     let main = CreateWindowExW(WS_EX_TOOLWINDOW, w!("AsciiLive.Main"), w!("ascii live"), WS_POPUP, 0, 0, 0, 0, None, None, None, None).unwrap(); MAIN.store(main.0 as isize, std::sync::atomic::Ordering::Relaxed);
     texts::set(s.s("language"), &sys::language()); let lib = library::scan(&dirs);
-    let a = Box::leak(Box::new(App { s, dirs, lib, main, hosts: HashMap::new(), retired: vec![], hidden: HashSet::new(), gallery: None, exiting: false, warned: false, audio: Default::default(), stats: Default::default(), perf: Default::default(), media_busy: false, media_key: String::new(), pomo: Default::default(), focus_phase: 0, weather: None, weather_at: None, weather_busy: false, is_day: None, located: None, locating: false, hotkeys: HashMap::new(), hotkey_ok: Map::new(), timers: HashSet::new(), tray_msg: RegisterWindowMessageW(w!("TaskbarCreated")), clip: None, checking: false, busy: false, test })); APP.with(|p| p.set(a));
+    let a = Box::leak(Box::new(App { s, dirs, lib, main, hosts: HashMap::new(), retired: vec![], hidden: HashSet::new(), gallery: None, exiting: false, warned: false, audio: Default::default(), stats: Default::default(), perf: Default::default(), media_busy: false, media_key: String::new(), pomo: Default::default(), focus_phase: 0, weather: None, weather_at: None, weather_busy: false, is_day: None, located: None, locating: false, hotkeys: HashMap::new(), hotkey_ok: Map::new(), timers: HashSet::new(), tray_msg: RegisterWindowMessageW(w!("TaskbarCreated")), clip: None, checking: false, busy: false, test, begun: Instant::now() })); APP.with(|p| p.set(a));
     for (n, exit) in [("ShowGallery", false), ("Exit", true)] { let e = CreateEventW(None, false, false, PCWSTR(name(n).as_ptr())).unwrap().0 as isize; std::thread::spawn(move || loop { WaitForSingleObject(HANDLE(e as *mut _), INFINITE); post(move |a| if exit { a.exit() } else { a.show_gallery() }); }); }
     a.start(); if let Some(d) = args("--selftest") { selftest::start(PathBuf::from(d)); } let mut m = MSG::default(); while GetMessageW(&mut m, None, 0, 0).as_bool() { let _ = TranslateMessage(&m); DispatchMessageW(&m); }
 } }
@@ -196,9 +196,11 @@ impl App {
         match e {
             Event::Log(k, t) => if k > 1 { error(&format!("{key}: {t}")) } else if k == 1 { log(&format!("{key}: {t}")) } else { debug(|| format!("{key}: {t}")) }, Event::Post(_) => {}
             Event::Loaded => { let id = h.id.clone(); log(&format!("{key}: {id} läuft")); h.loaded = true; h.tries = 0; let paused = h.paused; self.pause_view(&key, paused, true); self.greet(&key); if self.hosts.values().all(|h| h.loaded) && !self.retired.is_empty() { self.timer(T::Retire, 700); } }
-            Event::Failed(t) => { h.tries += 1; let again = h.tries < 4; error(&format!("{key}: {t} (Versuch {})", h.tries)); if again { let old = self.hosts.remove(&key).unwrap(); let n = old.tries; Self::close(old); std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_secs(2)); post(move |a| { a.sync(false); if let Some(h) = a.hosts.get_mut(&key) { h.tries = n; } }); }); } }
+            Event::Failed(t) => { h.tries += 1; let again = h.tries < 4; error(&format!("{key}: {t} (Versuch {})", h.tries)); if h.tries >= 4 { return self.restart(); } if true { let old = self.hosts.remove(&key).unwrap(); let n = old.tries; Self::close(old); std::thread::spawn(move || { std::thread::sleep(std::time::Duration::from_secs(2)); post(move |a| { a.sync(false); if let Some(h) = a.hosts.get_mut(&key) { h.tries = n; } }); }); } }
         }
     }
+    /// Die Grafik kommt nicht wieder (Treiber neu gestartet): einmal ganz neu anfangen, aber nicht im Kreis
+    fn restart(&mut self) { if self.begun.elapsed().as_secs() < 90 { error("Grafik fällt immer wieder aus, kein weiterer Versuch"); return; } log("Neustart wegen der Grafik"); if let Ok(e) = std::env::current_exe() { let _ = std::process::Command::new("cmd").args(["/c", "ping -n 4 127.0.0.1 >nul & start \"\" "]).arg(e).arg("--tray").spawn(); } self.exit(); }
     /// Was ein frisch geladenes Wallpaper wissen muss
     fn greet(&mut self, key: &str) { let f = self.s.get("focus").clone(); if !f.is_null() { self.tell(key, &json!({ "type": "focus", "focus": f }).to_string()); } if let Some(w) = self.weather.clone().filter(|_| self.wants_weather()) { self.tell(key, &w); } self.media_key.clear(); self.push_pomodoro(); }
     fn tell(&self, key: &str, m: &str) { if let Some(h) = self.hosts.get(key).filter(|h| !h.paused) { match &h.view { Some(View::Native(s)) => s.send(Msg::Host(m.into())), Some(View::Web(v)) => v.post(m), None => {} } } }

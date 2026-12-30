@@ -5,10 +5,13 @@ use super::egl::{Context, Egl, Surface};
 use super::js::{Bound, function};
 use super::text::{Font, Fonts};
 use super::webgl::GlCanvas;
+use std::cell::Cell;
 use std::collections::{BTreeMap, HashMap};
 use std::ffi::c_void;
 use std::path::{Component, Path, PathBuf};
 use std::rc::Rc;
+use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::time::{Duration, Instant};
 
@@ -17,7 +20,7 @@ const SHIM: &str = include_str!("shim.js");
 /// Nur diese Server darf eine Szene ansprechen: Wetter und die Seite des Projekts
 const HOSTS: &[&str] = &["api.open-meteo.com", "geocoding-api.open-meteo.com", "samet04.github.io"];
 
-pub enum Msg { Host(String), Pause(bool), Size(i32, i32, f32), Go(String), Net(i32, i32, i32, Vec<u8>), Shot(Sender<(i32, i32, Vec<u8>)>), Eval(String, Sender<String>), Window(Sender<Vec<u8>>), Stats(Sender<Stats>), Quit }
+pub enum Msg { Host(String), Pause(bool), Size(i32, i32, f32), Go(String), Net(i32, i32, i32, Vec<u8>), Shot(Sender<(i32, i32, Vec<u8>)>), Eval(String, Sender<String>), Window(Sender<Vec<u8>>), Stats(Sender<Stats>), Quit(Sender<()>) }
 #[derive(Default, Clone, Debug)]
 pub struct Stats { pub frames: u64, pub busy_ms: f64, pub js_ms: f64, pub heap_mb: f64, pub first_ms: f64 }
 pub enum Event { Loaded, Failed(String), Log(i32, String), Post(String) }
@@ -25,15 +28,27 @@ type Events = Box<dyn Fn(Event) + Send>;
 
 /// Was eine Szene zum Start braucht. `root`: Ordner mit allen Wallpapern, `window`: HWND oder nichts (Bild im Speicher).
 pub struct Options { pub root: PathBuf, pub url: String, pub size: (i32, i32), pub dpr: f32, pub window: Option<isize>, pub store: PathBuf, pub direct: bool, pub composed: bool }
-pub struct Scene { pub tx: Sender<Msg>, thread: Option<std::thread::JoinHandle<()>> }
+/// Briefkasten einer Szene
+#[derive(Clone)]
+pub struct Tx { id: u64, to: Sender<Order> }
+impl Tx { pub fn send(&self, m: Msg) -> bool { self.to.send(Order::To(self.id, m)).is_ok() } }
+enum Order { Start(u64, Box<Options>, Tx, Events), To(u64, Msg) }
+
+/// Alle Szenen laufen in einem einzigen Thread, auch auf mehreren Monitoren. ANGLE verträgt es nicht, wenn mehrere Threads
+/// gleichzeitig mit demselben Grafikgerät zeichnen, und eine V8-Umgebung für alle spart Speicher.
+fn studio() -> &'static Sender<Order> {
+    static TO: OnceLock<Sender<Order>> = OnceLock::new();
+    TO.get_or_init(|| { let (tx, rx) = channel(); std::thread::Builder::new().name("Szenen".into()).stack_size(8 << 20).spawn(move || work(rx)).expect("Thread"); tx })
+}
+pub struct Scene { pub tx: Tx }
 impl Scene {
     pub fn start(o: Options, events: impl Fn(Event) + Send + 'static) -> Scene {
-        let (tx, rx) = channel(); let t = tx.clone();
-        let thread = std::thread::Builder::new().name("Szene".into()).stack_size(4 << 20).spawn(move || run(o, t, rx, Box::new(events))).ok(); Scene { tx, thread }
+        static NEXT: AtomicU64 = AtomicU64::new(1); let to = studio().clone(); let tx = Tx { id: NEXT.fetch_add(1, Ordering::Relaxed), to };
+        let _ = tx.to.send(Order::Start(tx.id, Box::new(o), tx.clone(), Box::new(events))); Scene { tx }
     }
-    pub fn send(&self, m: Msg) { let _ = self.tx.send(m); }
+    pub fn send(&self, m: Msg) { self.tx.send(m); }
     /// Beenden und warten, bis Fenster und Grafikspeicher frei sind
-    pub fn stop(mut self) { let _ = self.tx.send(Msg::Quit); if let Some(t) = self.thread.take() { let _ = t.join(); } }
+    pub fn stop(self) { let (a, b) = channel(); if self.tx.send(Msg::Quit(a)) { let _ = b.recv_timeout(Duration::from_secs(5)); } }
 }
 /// Einmal pro Programm: V8 starten. Ein Hilfsthread reicht, die Szenen sind klein.
 pub fn init() {
@@ -42,16 +57,19 @@ pub fn init() {
 }
 pub fn short(u: &str) -> &str { u.split('?').next().unwrap_or(u).trim_start_matches("https://app.asciilive.example/").trim_end_matches("/index.html") }
 
+thread_local! { /// Was im Zeichen-Thread gerade aktiv ist, über alle Szenen hinweg
+    static CURRENT: Cell<Option<(Surface, Context)>> = const { Cell::new(None) }; }
+
 pub struct World {
-    pub egl: &'static Egl, pub root: Context, pub dummy: Surface, pub window: Option<Surface>, pub direct_ok: bool, current: Option<(Surface, Context)>,
+    pub egl: &'static Egl, pub root: Context, pub dummy: Surface, pub window: Option<Surface>, pub direct_ok: bool,
     pub canvases: HashMap<i32, Slot>, pub gls: HashMap<i32, Box<GlCanvas>>, pub grads: HashMap<i32, Rc<Gradient>>, pub fonts: Fonts, pub font_list: Vec<Font>, pub comp: Compositor,
-    pub tx: Sender<Msg>, pub events: Events, pub closing: Vec<i32>, pub mail: Vec<(i32, String)>, opening: Vec<(i32, String)>, next: i32, t0: Instant, files: PathBuf, store: BTreeMap<String, String>, store_file: PathBuf,
+    pub tx: Tx, pub events: Events, pub closing: Vec<i32>, pub mail: Vec<(i32, String)>, opening: Vec<(i32, String)>, next: i32, t0: Instant, files: PathBuf, store: BTreeMap<String, String>, store_file: PathBuf,
 }
 impl World {
     pub fn now(&self) -> f64 { self.t0.elapsed().as_secs_f64() * 1000.0 }
     pub fn id(&mut self) -> i32 { self.next += 1; self.next }
     pub fn log(&self, k: i32, t: &str) { (self.events)(Event::Log(k, t.into())) }
-    pub fn make_current(&mut self, s: Surface, c: Context) { if self.current != Some((s, c)) { self.egl.make_current(s, c); self.current = Some((s, c)); } }
+    pub fn make_current(&mut self, s: Surface, c: Context) { CURRENT.with(|k| if k.get() != Some((s, c)) { self.egl.make_current(s, c); k.set(Some((s, c))); }) }
     pub fn drop_canvas(&mut self, id: i32) { if let Some(s) = self.canvases.remove(&id) { if s.tex != 0 { self.make_current(self.dummy, self.root); unsafe { (self.egl.gl.DeleteTextures)(1, &s.tex) } } } }
     /// Datei aus dem Ordner der Wallpaper, nie von woanders
     pub fn read(&self, p: &str) -> Option<Vec<u8>> {
@@ -121,79 +139,80 @@ impl Page {
 enum Arg { N(f64), S(String), B(Vec<u8>) }
 fn join(dir: &str, src: &str) -> String { let mut p: Vec<&str> = dir.split('/').filter(|s| !s.is_empty()).collect(); for s in src.split('/') { match s { ".." => { p.pop(); } "." | "" => {} s => p.push(s) } } format!("/{}", p.join("/")) }
 
-struct Engine { iso: Iso, world: Box<World>, pages: Vec<Box<Page>>, size: (i32, i32), dpr: f32, paused: bool, loaded: bool, stats: Stats, opened: f64 }
+struct Engine { iso: &'static mut Iso, world: Box<World>, pages: Vec<Box<Page>>, size: (i32, i32), dpr: f32, paused: bool, loaded: bool, stats: Stats, opened: f64 }
 
-fn run(o: Options, tx: Sender<Msg>, rx: Receiver<Msg>, events: Events) {
-    let fail = |e: String, ev: &Events| ev(Event::Failed(e));
-    let egl = match super::egl::egl() { Ok(e) => e, Err(e) => return fail(e, &events) };
-    let made = (|| -> Result<_, String> { let root = egl.context(None)?; let dummy = egl.offscreen(1, 1)?; let window = match o.window { Some(h) => egl.window(h as *mut c_void, o.composed)?, None => egl.offscreen(o.size.0, o.size.1)? }; Ok((root, dummy, window)) })();
-    let (root, dummy, window) = match made { Ok(m) => m, Err(e) => return fail(e, &events) };
-    let store = std::fs::read_to_string(&o.store).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
-    let mut world = Box::new(World { egl, root, dummy, window: Some(window), direct_ok: o.direct, current: None, canvases: HashMap::new(), gls: HashMap::new(), grads: HashMap::new(), fonts: Fonts::new(), font_list: vec![], comp: Compositor::default(), tx, events, closing: vec![], mail: vec![], opening: vec![], next: 0, t0: Instant::now(), files: o.root, store, store_file: o.store });
-    world.make_current(window, root); egl.no_vsync();
-    let iso = v8::Isolate::new(v8::CreateParams::default());
-    let mut e = Engine { iso, world, pages: vec![], size: o.size, dpr: o.dpr, paused: false, loaded: false, stats: Stats::default(), opened: 0.0 };
-    e.open(o.url); e.work(rx, o.window.is_none());
-    e.close(); let w = e.world; w.egl.release(); w.egl.destroy_surface(window); w.egl.destroy_surface(dummy); w.egl.destroy_context(root);
+/// Der Zeichen-Thread: nimmt Aufträge an, lässt jede Szene rechnen, wenn sie dran ist, und schläft dazwischen.
+fn work(rx: Receiver<Order>) {
+    let iso: *mut Iso = Box::into_raw(Box::new(v8::Isolate::new(v8::CreateParams::default()))); let mut all: Vec<(u64, Engine)> = vec![];
+    loop {
+        // Schläft alles, wartet der Thread ohne Zeitgeber auf den nächsten Auftrag: keine Rechenzeit.
+        let mut next = f64::MAX; for (_, e) in &mut all { if !e.paused { next = next.min(e.step()); } }
+        let first = if next == f64::MAX { match rx.recv() { Ok(o) => Some(o), Err(_) => return } } else if next > 40.0 { match rx.recv_timeout(Duration::from_secs_f64((next - 16.0) / 1000.0)) { Ok(o) => Some(o), Err(RecvTimeoutError::Timeout) => None, Err(_) => return } } else { if next > 0.2 { std::thread::sleep(Duration::from_secs_f64(next / 1000.0)); } None };
+        for o in first.into_iter().chain(std::iter::from_fn(|| rx.try_recv().ok())) { match o {
+            Order::Start(id, o, tx, ev) => match Engine::new(unsafe { &mut *iso }, *o, tx, ev) { Ok(e) => all.push((id, e)), Err((e, ev)) => ev(Event::Failed(e)) },
+            Order::To(id, m) => { let Some(i) = all.iter().position(|a| a.0 == id) else { if let Msg::Quit(t) = m { let _ = t.send(()); } continue }; if let Msg::Quit(t) = m { let (_, e) = all.remove(i); e.end(); let _ = t.send(()); } else { all[i].1.handle(m); } }
+        } }
+    }
 }
 
 impl Engine {
-    fn open(&mut self, url: String) { self.opened = self.world.now(); self.close(); self.loaded = false; let w: *mut World = &mut *self.world; let p = Page::new(&mut self.iso, w, 0, url, self.size, self.dpr); self.pages.push(p); if self.paused { self.each("__pause", |_| vec![Arg::N(1.0)]); } }
+    fn new(iso: &'static mut Iso, o: Options, tx: Tx, events: Events) -> Result<Engine, (String, Events)> {
+        let made = (|| -> Result<_, String> { let egl = super::egl::egl()?; let root = egl.context(None)?; let dummy = egl.offscreen(1, 1)?; let window = match o.window { Some(h) => egl.window(h as *mut c_void, o.composed)?, None => egl.offscreen(o.size.0, o.size.1)? }; Ok((egl, root, dummy, window)) })();
+        let (egl, root, dummy, window) = match made { Ok(m) => m, Err(e) => return Err((e, events)) }; let store = std::fs::read_to_string(&o.store).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_default();
+        let mut world = Box::new(World { egl, root, dummy, window: Some(window), direct_ok: o.direct, canvases: HashMap::new(), gls: HashMap::new(), grads: HashMap::new(), fonts: Fonts::new(), font_list: vec![], comp: Compositor::default(), tx, events, closing: vec![], mail: vec![], opening: vec![], next: 0, t0: Instant::now(), files: o.root, store, store_file: o.store });
+        world.make_current(window, root); egl.no_vsync();
+        let mut e = Engine { iso, world, pages: vec![], size: o.size, dpr: o.dpr, paused: false, loaded: false, stats: Stats::default(), opened: 0.0 }; e.open(o.url); Ok(e)
+    }
+    fn end(mut self) { self.close(); let w = &mut self.world; w.make_current(w.dummy, w.root); let none = std::ptr::null_mut(); w.egl.make_current(Surface(none), Context(none)); CURRENT.with(|c| c.set(None)); if let Some(s) = w.window { w.egl.destroy_surface(s); } w.egl.destroy_surface(w.dummy); w.egl.destroy_context(w.root); }
+    fn open(&mut self, url: String) { self.opened = self.world.now(); self.close(); self.loaded = false; let w: *mut World = &mut *self.world; let p = Page::new(self.iso, w, 0, url, self.size, self.dpr); self.pages.push(p); if self.paused { self.each("__pause", |_| vec![Arg::N(1.0)]); } }
     fn close(&mut self) {
         for mut p in std::mem::take(&mut self.pages) { p.ctx = None; }
         self.world.gls.clear(); let ids: Vec<i32> = self.world.canvases.keys().copied().collect(); for i in ids { self.world.drop_canvas(i); }
         self.world.make_current(self.world.dummy, self.world.root); let gl = &self.world.egl.gl; self.world.comp.clear(gl); unsafe { (gl.Flush)(); } self.world.grads.clear(); self.world.font_list.clear(); self.world.opening.clear(); self.world.closing.clear(); self.world.mail.clear(); self.iso.low_memory_notification();
     }
-    fn each(&mut self, name: &str, arg: impl Fn(&Page) -> Vec<Arg>) { for p in &mut self.pages { let a = arg(p); p.call(&mut self.iso, name, &a); } }
+    fn each(&mut self, name: &str, arg: impl Fn(&Page) -> Vec<Arg>) { for p in &mut self.pages { let a = arg(p); p.call(self.iso, name, &a); } }
     /// Aufträge, die während eines JavaScript-Aufrufs entstanden sind
     fn chores(&mut self) {
         let w: *mut World = &mut *self.world;
-        for (id, url) in std::mem::take(&mut self.world.opening) { let p = Page::new(&mut self.iso, w, id, url, self.size, self.dpr); self.pages.push(p); }
+        for (id, url) in std::mem::take(&mut self.world.opening) { let p = Page::new(self.iso, w, id, url, self.size, self.dpr); self.pages.push(p); }
         for id in std::mem::take(&mut self.world.closing) { if let Some(i) = self.pages.iter().position(|p| p.id == id) { let p = self.pages.remove(i); for g in &p.gls { self.world.gls.remove(g); } self.world.make_current(self.world.dummy, self.world.root); let gl = &self.world.egl.gl; self.world.comp.drop_buffer(gl, id); } }
-        for (id, t) in std::mem::take(&mut self.world.mail) { if let Some(p) = self.pages.iter_mut().find(|p| p.id == id) { p.call(&mut self.iso, "__sayText", &[Arg::S(t)]); } }
+        for (id, t) in std::mem::take(&mut self.world.mail) { if let Some(p) = self.pages.iter_mut().find(|p| p.id == id) { p.call(self.iso, "__sayText", &[Arg::S(t)]); } }
     }
-    fn handle(&mut self, m: Msg) -> bool {
+    fn handle(&mut self, m: Msg) {
         match m {
-            Msg::Quit => return false,
-            Msg::Host(t) => { if let Some(p) = self.pages.first_mut() { p.call(&mut self.iso, "__host", &[Arg::S(t)]); } }
+            Msg::Quit(_) => {}
+            Msg::Host(t) => { if let Some(p) = self.pages.first_mut() { p.call(self.iso, "__host", &[Arg::S(t)]); } }
             Msg::Pause(p) => { if p != self.paused { self.paused = p; self.each("__pause", |_| vec![Arg::N(p as i32 as f64)]); for q in &mut self.pages { q.frames_at = 0.0; q.waiting = true; q.timer = 0.0; } if p { self.iso.low_memory_notification(); } } }
             Msg::Size(w, h, d) => if (w, h) != self.size || d != self.dpr { self.size = (w, h); self.dpr = d; for g in self.world.gls.values_mut() { g.aim(super::webgl::Target::Own); } self.each("__size", |_| vec![Arg::N(w as f64 / d as f64), Arg::N(h as f64 / d as f64), Arg::N(d as f64)]); for p in &mut self.pages { p.last.clear(); } }
             Msg::Go(u) => self.open(u),
-            Msg::Net(p, id, s, b) => { if let Some(p) = self.pages.iter_mut().find(|q| q.id == p) { p.call(&mut self.iso, "__net", &[Arg::N(id as f64), Arg::N(s as f64), Arg::B(b)]); } }
+            Msg::Net(p, id, s, b) => { if let Some(p) = self.pages.iter_mut().find(|q| q.id == p) { p.call(self.iso, "__net", &[Arg::N(id as f64), Arg::N(s as f64), Arg::B(b)]); } }
             Msg::Shot(tx) => { let _ = tx.send(self.shot()); }
             Msg::Window(tx) => { let (w, h) = self.size; let (s, r) = (self.world.window.unwrap(), self.world.root); self.world.make_current(s, r); let gl = &self.world.egl.gl; let mut b = vec![0u8; (w * h * 4) as usize]; unsafe { (gl.BindFramebuffer)(super::gl::FRAMEBUFFER, 0); (gl.ReadPixels)(0, 0, w, h, super::gl::RGBA, super::gl::UNSIGNED_BYTE, b.as_mut_ptr() as *mut c_void); } let _ = tx.send(b.chunks_exact((w * 4) as usize).rev().flatten().copied().collect()); }
-            Msg::Eval(c, tx) => { if let Some(p) = self.pages.first_mut() { let r = p.eval(&mut self.iso, &c); self.chores(); let _ = tx.send(r); } }
+            Msg::Eval(c, tx) => { if let Some(p) = self.pages.first_mut() { let r = p.eval(self.iso, &c); self.chores(); let _ = tx.send(r); } }
             Msg::Stats(tx) => { self.stats.heap_mb = self.iso.get_heap_statistics().total_physical_size() as f64 / 1048576.0; let _ = tx.send(self.stats.clone()); }
         }
-        self.chores(); true
+        self.chores();
     }
-    fn work(&mut self, rx: Receiver<Msg>, _offscreen: bool) {
-        loop {
-            // Angehalten: schlafen, bis die App etwas will. Kein Zeitgeber, kein Bild, keine Rechenzeit.
-            if self.paused { match rx.recv() { Ok(m) => { if !self.handle(m) { return; } } Err(_) => return } continue; }
-            loop { match rx.try_recv() { Ok(m) => { if !self.handle(m) { return; } } Err(_) => break } }
-            if self.paused { continue; }
+    /// Führt aus, was fällig ist. Rückgabe: Millisekunden bis zum nächsten Mal
+    fn step(&mut self) -> f64 {
             let t0 = Instant::now(); let now = self.world.now(); let mut next = now + 1000.0; let mut drew = false;
             for i in 0..self.pages.len() {
-                if self.pages[i].timer <= now { let p = &mut self.pages[i]; p.timer = p.call(&mut self.iso, "__timers", &[]); p.waiting = p.call(&mut self.iso, "__waiting", &[]) > 0.0; }
+                if self.pages[i].timer <= now { let p = &mut self.pages[i]; p.timer = p.call(self.iso, "__timers", &[]); p.waiting = p.call(self.iso, "__waiting", &[]) > 0.0; }
                 let p = &mut self.pages[i];
                 if p.waiting && now >= p.frames_at - 0.3 {
                     let step = 1000.0 / p.rate; if p.frames_at < now - step { p.frames_at = now; } let at = p.frames_at; p.frames_at += step;
-                    p.waiting = p.call(&mut self.iso, "__frame", &[Arg::N(at)]) > 0.0; drew = true; let t = p.timer; let q = p.call(&mut self.iso, "__timers", &[]); p.timer = q.min(t.max(q));
+                    p.waiting = p.call(self.iso, "__frame", &[Arg::N(at)]) > 0.0; drew = true; let t = p.timer; let q = p.call(self.iso, "__timers", &[]); p.timer = q.min(t.max(q));
                 }
                 if p.waiting { next = next.min(p.frames_at); } next = next.min(p.timer.max(now));
             }
             self.chores();
             if drew { self.stats.js_ms += t0.elapsed().as_secs_f64() * 1000.0; self.present(); self.stats.frames += 1; self.stats.busy_ms += t0.elapsed().as_secs_f64() * 1000.0; }
-            let wait = next - self.world.now();
-            if wait > 40.0 { match rx.recv_timeout(Duration::from_secs_f64((wait - 16.0) / 1000.0)) { Ok(m) => { if !self.handle(m) { return; } } Err(RecvTimeoutError::Timeout) => {} Err(_) => return } }
-            else if wait > 0.2 { std::thread::sleep(Duration::from_secs_f64(wait / 1000.0)); }
-        }
+            (next - self.world.now()).max(0.0)
     }
     fn present(&mut self) -> bool {
         let css = (self.size.0 as f32 / self.dpr, self.size.1 as f32 / self.dpr); let mut child = false;
         for i in (0..self.pages.len()).rev() {
-            let l = self.pages[i].layers(&mut self.iso); if l.is_empty() { continue; } let bg = self.pages[i].call(&mut self.iso, "__bg", &[]) as i64 as u32;
+            let l = self.pages[i].layers(self.iso); if l.is_empty() { continue; } let bg = self.pages[i].call(self.iso, "__bg", &[]) as i64 as u32;
             let p = &mut self.pages[i]; if !(self.world.dirty(&l) || l != p.last || (p.id == 0 && child)) { continue; }
             let id = p.id; let ok = self.world.compose(&l, bg, css, self.size, self.dpr, id, &p.gls); self.pages[i].last = if ok { l } else { vec![] };
             if id != 0 { child = true; continue; }
@@ -205,8 +224,8 @@ impl Engine {
     /// Bild des Fensters auslesen (Tests, Sperrbildschirm)
     fn shot(&mut self) -> (i32, i32, Vec<u8>) {
         let (w, h) = self.size; let d = self.world.direct_ok; self.world.direct_ok = false; for g in self.world.gls.values_mut() { g.aim(super::webgl::Target::Own); }
-        let now = self.world.now(); for p in &mut self.pages { let at = now + 1000.0 / p.rate + 5.0; p.call(&mut self.iso, "__frame", &[Arg::N(at)]); } self.present();
-        for p in &mut self.pages { p.last.clear(); } let l = self.pages[0].layers(&mut self.iso); let bg = self.pages[0].call(&mut self.iso, "__bg", &[]) as i64 as u32; let css = (w as f32 / self.dpr, h as f32 / self.dpr);
+        let now = self.world.now(); for p in &mut self.pages { let at = now + 1000.0 / p.rate + 5.0; p.call(self.iso, "__frame", &[Arg::N(at)]); } self.present();
+        for p in &mut self.pages { p.last.clear(); } let l = self.pages[0].layers(self.iso); let bg = self.pages[0].call(self.iso, "__bg", &[]) as i64 as u32; let css = (w as f32 / self.dpr, h as f32 / self.dpr);
         self.world.compose(&l, bg, css, (w, h), self.dpr, -1, &self.pages[0].gls); let gl = &self.world.egl.gl; let mut b = vec![0u8; (w * h * 4) as usize];
         unsafe { (gl.PixelStorei)(0x0D05, 1); (gl.ReadPixels)(0, 0, w, h, super::gl::RGBA, super::gl::UNSIGNED_BYTE, b.as_mut_ptr() as *mut c_void); }
         self.world.direct_ok = d; let r = (w * 4) as usize; (w, h, b.chunks_exact(r).rev().flatten().copied().collect())
